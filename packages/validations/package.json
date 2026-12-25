@@ -1,0 +1,9 @@
+{
+    "name": "@daily-drilling-report/validations",
+    "private": true,
+    "type": "module",
+    ".": "./index.ts",
+    "dependencies": {
+        "zod": "^4.6.7"
+    }
+}

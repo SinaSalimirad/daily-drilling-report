@@ -1,0 +1,12 @@
+{
+	"name": "@daily-drilling-report/api",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "bun --watch src/index.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"elysia": "^1.4.34"
+	}
+}
