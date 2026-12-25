@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lengthMeasurement, measurement } from "./measurements";
 
 export const wellboreSectionTypeSchema = z.enum([
   "conductor",
@@ -10,13 +11,10 @@ export const wellboreSectionTypeSchema = z.enum([
   "open_hole",
 ]);
 
-const measurement = z.number().nonnegative().lt(1000).multipleOf(0.0001);
-const depth = z.number().nonnegative().lt(1_000_000).multipleOf(0.0001);
-
 export const createPlannedWellboreSchema = z.object({
   section_size: measurement.nullish(),
   casing_size: measurement.nullish(),
-  section_td: depth.nullish(),
+  section_td: lengthMeasurement.nullish(),
 });
 
 export type CreatePlannedWellboreSchema = z.infer<
@@ -26,8 +24,8 @@ export type CreatePlannedWellboreSchema = z.infer<
 export const createWellboreSchema = z.object({
   well_id: z.uuid(),
   section_type: wellboreSectionTypeSchema,
-  sort_order: z.int32().nullish(),
-  bottom_md: depth.nullish(),
+  sort_order: z.int32(),
+  bottom_md: lengthMeasurement.nullish(),
   inner_diameter: measurement.nullish(),
   outer_diameter: measurement.nullish(),
   linear_weight: measurement.nullish(),

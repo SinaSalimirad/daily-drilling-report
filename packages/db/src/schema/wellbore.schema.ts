@@ -23,7 +23,7 @@ export const sectionType = pgEnum("section_type", WELLBORE_SECTION_TYPE);
 
 export const wellbore = pgTable("wellbore", {
   ...id,
-  sort_order: integer("sort_order"),
+  sort_order: integer("sort_order").notNull(),
   section_type: sectionType("section_type").notNull(),
 
   bottom_md: numeric("bottom_md", {
