@@ -1,18 +1,24 @@
 {
-    "name": "@daily-drilling-report/db",
-    "private": true,
-    "type": "module",
-    "dependencies": {
-        "drizzle-orm": "^0.45.4",
-        "pg": "^8.23.1"
-    },
-    "devDependencies": {
-        "@types/pg": "^8.23.1",
-        "drizzle-kit": "^0.31.11"
-    },
-    "exports": {
-        "./schema": "./src/index.ts",
-        "./client": "./migrations/seed/index.ts",
-        "./seed": "./src/client.ts"
-    }
+  "name": "@daily-drilling-report/db",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "db:migrate": "drizzle-kit migrate"
+  }
 }

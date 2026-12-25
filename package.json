@@ -1,0 +1,33 @@
+{
+  "name": "daily-drilling-report",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel --filter '@daily-drilling-report/*' dev",
+    "dev:web": "bun run --filter @daily-drilling-report/web dev",
+    "dev:api": "bun run --filter @daily-drilling-report/api dev",
+    "build": "bun run --filter '@daily-drilling-report/*' build",
+    "typecheck": "bun run --filter '@daily-drilling-report/*' typecheck",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "db:generate": "bun --env-file=.env run --filter @daily-drilling-report/db db:generate",
+    "db:studio": "bun --env-file=.env run --filter @daily-drilling-report/db db:studio",
+    "db:migrate": "bun --env-file=.env run --filter @daily-drilling-report/db db:migrate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.2",
+    "typescript": "^7",
+    "@types/node": "^26",
+    "@types/bun": "^1.4.5"
+  },
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ]
+}
