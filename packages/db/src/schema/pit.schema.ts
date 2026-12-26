@@ -26,7 +26,7 @@ export const pit = pgTable(
     sort_order: integer().notNull(),
 
     name: varchar({ length: 128 }).notNull().default("untitled"),
-    capacity: numeric("capacity", {
+    capacity: numeric({
       precision: 10,
       scale: 4,
       mode: "number",
@@ -50,7 +50,7 @@ export const pitReading = pgTable(
   {
     ...id,
 
-    volume: numeric("volume", {
+    volume: numeric({
       precision: 10,
       scale: 4,
       mode: "number",

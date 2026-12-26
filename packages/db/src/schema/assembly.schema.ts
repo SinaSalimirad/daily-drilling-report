@@ -18,12 +18,12 @@ export const assemblyMode = pgEnum("assembly_mode", MODE);
 
 function diameters() {
   return {
-    inner_diameter: numeric("inner_diameter", {
+    inner_diameter: numeric({
       precision: 7,
       scale: 4,
       mode: "number",
     }),
-    outer_diameter: numeric("outer_diameter", {
+    outer_diameter: numeric({
       precision: 7,
       scale: 4,
       mode: "number",

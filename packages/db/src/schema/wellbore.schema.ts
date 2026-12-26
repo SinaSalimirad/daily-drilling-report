@@ -18,34 +18,34 @@ export const wellbore = pgTable(
   "wellbore",
   {
     ...id,
-    sort_order: integer("sort_order").notNull(),
-    section_type: sectionType("section_type").notNull(),
+    sort_order: integer().notNull(),
+    section_type: sectionType().notNull(),
 
-    bottom_md: numeric("bottom_md", {
+    bottom_md: numeric({
       precision: 10,
       scale: 4,
       mode: "number",
     }),
 
-    inner_diameter: numeric("inner_diameter", {
+    inner_diameter: numeric({
       precision: 7,
       scale: 4,
       mode: "number",
     }),
 
-    outer_diameter: numeric("outer_diameter", {
+    outer_diameter: numeric({
       precision: 7,
       scale: 4,
       mode: "number",
     }),
 
-    linear_weight: numeric("linear_weight", {
+    linear_weight: numeric({
       precision: 7,
       scale: 4,
       mode: "number",
     }),
 
-    grade: varchar("grade", {
+    grade: varchar({
       length: 64,
     }),
 
@@ -65,19 +65,19 @@ export const wellbore = pgTable(
 export const plannedWellbore = pgTable("planned_wellbore", {
   ...id,
 
-  section_size: numeric("section_size", {
+  section_size: numeric({
     precision: 7,
     scale: 4,
     mode: "number",
   }),
 
-  casing_size: numeric("casing_size", {
+  casing_size: numeric({
     precision: 7,
     scale: 4,
     mode: "number",
   }),
 
-  section_td: numeric("section_td", {
+  section_td: numeric({
     precision: 10,
     scale: 4,
     mode: "number",

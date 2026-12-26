@@ -6,7 +6,7 @@ import { id, timestamps } from "./shared/columns";
 export const well = pgTable("well", {
   ...id,
 
-  name: varchar("name", {
+  name: varchar({
     length: 128,
   }).notNull(),
 
