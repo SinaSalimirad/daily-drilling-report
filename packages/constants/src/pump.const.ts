@@ -1,0 +1,1 @@
+export const MAX_PUMP_EFFICIENCY_PERCENT = 100;

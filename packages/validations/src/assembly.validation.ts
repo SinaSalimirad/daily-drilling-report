@@ -1,4 +1,4 @@
-import { TOOL } from "@daily-drilling-report/constants";
+import { ASSEMBLY_MODE, TOOL } from "@daily-drilling-report/constants";
 import { z } from "zod";
 import { lengthMeasurement, measurement } from "./measurements";
 
@@ -18,12 +18,12 @@ const component = {
 export const createAssemblySchema = z.discriminatedUnion("mode", [
   z.strictObject({
     ...component,
-    mode: z.literal("simple").default("simple"),
+    mode: z.literal(ASSEMBLY_MODE.SIMPLE).default(ASSEMBLY_MODE.SIMPLE),
     ...assemblySectionSchema.shape,
   }),
   z.strictObject({
     ...component,
-    mode: z.literal("detailed"),
+    mode: z.literal(ASSEMBLY_MODE.DETAILED),
     sections: z.array(assemblySectionSchema).min(2),
   }),
 ]);

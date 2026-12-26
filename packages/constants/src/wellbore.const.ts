@@ -1,3 +1,5 @@
+export const OPEN_HOLE = "open_hole";
+
 export const WELLBORE_SECTION_TYPE = [
   "conductor",
   "surface_casing",
@@ -5,5 +7,5 @@ export const WELLBORE_SECTION_TYPE = [
   "production_casing",
   "intermediate_liner",
   "production_liner",
-  "open_hole",
+  OPEN_HOLE,
 ] as const;

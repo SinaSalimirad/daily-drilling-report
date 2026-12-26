@@ -2,6 +2,9 @@
   "name": "@daily-drilling-report/calc",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "@daily-drilling-report/constants": "workspace:*"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

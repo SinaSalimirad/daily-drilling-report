@@ -1,3 +1,4 @@
+import { MAX_PUMP_EFFICIENCY_PERCENT } from "@daily-drilling-report/constants";
 import { z } from "zod";
 import { measurement } from "./measurements";
 
@@ -14,7 +15,11 @@ export const createPumpReadingSchema = z.strictObject({
   well_id: z.uuid(),
   pump_id: z.uuid(),
   snapshot_id: z.uuid().nullish(),
-  efficiency_percent: z.number().positive().max(100).multipleOf(0.01),
+  efficiency_percent: z
+    .number()
+    .positive()
+    .max(MAX_PUMP_EFFICIENCY_PERCENT)
+    .multipleOf(0.01),
   liner_diameter: measurement.positive(),
   spm: z.int32().nonnegative().nullish(),
 });

@@ -1,4 +1,4 @@
-import { MODE, TOOL } from "@daily-drilling-report/constants";
+import { ASSEMBLY_MODE, MODE, TOOL } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -41,7 +41,7 @@ export const assembly = pgTable(
     ...id,
     sort_order: integer().notNull(),
     tool: tool().notNull(),
-    mode: assemblyMode().default("simple").notNull(),
+    mode: assemblyMode().default(ASSEMBLY_MODE.SIMPLE).notNull(),
     length: lengthColumn(),
     ...diameters(),
     ...timestamps,
@@ -52,10 +52,10 @@ export const assembly = pgTable(
     check(
       "assembly_dimensions_by_mode",
       sql`
-    (${table.mode} = 'simple' AND ${table.length} IS NOT NULL AND ${table.length} > 0)
-    OR (${table.mode} = 'detailed' AND ${table.length} IS NULL
+    (${table.mode} = ${ASSEMBLY_MODE.SIMPLE} AND ${table.length} IS NOT NULL AND ${table.length} > 0)
+    OR (${table.mode} = ${ASSEMBLY_MODE.DETAILED} AND ${table.length} IS NULL
       AND ${table.inner_diameter} IS NULL AND ${table.outer_diameter} IS NULL)
-  `,
+  `.inlineParams(),
     ),
     check(
       "assembly_diameters",
@@ -69,7 +69,7 @@ export const assemblySection = pgTable(
   {
     ...id,
     assembly_id: uuid().notNull(),
-    assembly_mode: assemblyMode().notNull().default("detailed"),
+    assembly_mode: assemblyMode().notNull().default(ASSEMBLY_MODE.DETAILED),
     sort_order: integer().notNull(),
     length: lengthColumn().notNull(),
     ...diameters(),
@@ -79,7 +79,10 @@ export const assemblySection = pgTable(
     check("assembly_section_sort_order_positive", sql`${table.sort_order} > 0`),
 
     // The composite key prevents attaching sections to a simple component.
-    check("section_detailed_only", sql`${table.assembly_mode} = 'detailed'`),
+    check(
+      "section_detailed_only",
+      sql`${table.assembly_mode} = ${ASSEMBLY_MODE.DETAILED}`.inlineParams(),
+    ),
     foreignKey({
       columns: [table.assembly_id, table.assembly_mode],
       foreignColumns: [assembly.id, assembly.mode],

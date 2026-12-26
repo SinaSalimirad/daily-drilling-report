@@ -1,0 +1,191 @@
+import {
+  GALLONS_PER_BARREL,
+  METERS_PER_INCH,
+  MINUTES_PER_HOUR,
+  VELOCITY_FACTOR,
+  VOLUME_FACTOR,
+} from "../constants";
+import type {
+  BoreInterval,
+  CirculationInput,
+  HydraulicsInput,
+  InsertedString,
+  Passage,
+  Value,
+} from "../types";
+import { calculateAssembly } from "./assembly.calc";
+import { finite, magnitude, sum } from "./shared";
+import { units } from "./units";
+import { calculateWellbore } from "./wellbore.calc";
+
+/** Convert barrels to US gallons and divide by steady gpm. No flow means no travel time. */
+function travel(bbl: Value, gpm: Value) {
+  return bbl === null || gpm === null || gpm <= 0
+    ? null
+    : finite((GALLONS_PER_BARREL * bbl) / gpm);
+}
+
+/** Estimate single-path travel times. A blocked or unknown string permits only conditional return estimates. */
+export function calculateCirculation(input: CirculationInput) {
+  const diagnostics: string[] = [];
+  const q = magnitude(input.loopGpm, "flow", diagnostics);
+  const vi = magnitude(input.internalBbl, "internal", diagnostics);
+  const va = magnitude(input.annularBbl, "annular", diagnostics);
+  const vs = magnitude(input.onLoopBbl, "surface_loop", diagnostics);
+  if (q === 0) diagnostics.push("zero_flow");
+  if (vs === 0) diagnostics.push("unverified:empty_loop");
+  const open = input.passage === "open" && vi !== null;
+  const speeds = input.pumps;
+  const duplicate =
+    speeds && new Set(speeds.map((p) => p.id)).size !== speeds.length;
+  if (duplicate) diagnostics.push("duplicate:pump");
+  if (!speeds?.length) diagnostics.push("missing:pump_speeds");
+  if (!open)
+    diagnostics.push(
+      input.passage === "blocked" ? "blocked:passage" : "unverified:passage",
+    );
+  function duration(volume: Value, enabled = true) {
+    const minutes = enabled ? travel(volume, q) : null;
+    // All routed pumps run for the same duration. Each contributes its own SPM × minutes.
+    const strokes =
+      (duplicate ? null : speeds)?.map((p) => {
+        const valid =
+          p.spm != null && Number.isSafeInteger(p.spm) && p.spm >= 0;
+        return {
+          id: p.id,
+          strokes:
+            minutes === null
+              ? null
+              : p.routed === false
+                ? 0
+                : p.routed === true && valid && p.spm != null
+                  ? finite(p.spm * minutes)
+                  : null,
+        };
+      }) ?? null;
+    return {
+      minutes,
+      hours: minutes === null ? null : minutes / MINUTES_PER_HOUR,
+      strokes,
+      totalStrokes:
+        minutes !== null && strokes?.length
+          ? sum(strokes.map((p) => p.strokes))
+          : null,
+    };
+  }
+  // One circulation uses the inserted string and annulus. Total cycle time (TCT) also includes on-loop pits.
+  const inHoleBbl = sum([vi, va]),
+    tctBbl = sum([inHoleBbl, vs]);
+  return {
+    inHoleBbl,
+    tctBbl,
+    down: duration(vi, open),
+    bottomsUp: duration(va),
+    conditionalReturn: !open,
+    inHole: duration(inHoleBbl, open),
+    turnover: duration(vs),
+    tct: duration(tctBbl, open),
+    diagnostics,
+  };
+}
+
+/** Divide flow by area. Field velocity uses 24.51 × gpm / diameter², SI uses m³/s divided by m². */
+function velocity(squareIn: number, q: Value) {
+  const areaIn2 = (Math.PI * squareIn) / 4;
+  const qSI = units.gpmToM3Sec(q);
+  return {
+    areaIn2,
+    ftMin: q === null ? null : finite((VELOCITY_FACTOR * q) / squareIn),
+    mSec: qSI === null ? null : finite(qSI / (areaIn2 * METERS_PER_INCH ** 2)),
+  };
+}
+
+/** Intersect tool and bore boundaries so both diameters are constant on each positive overlap. */
+function intersect(
+  bore: BoreInterval[],
+  string: InsertedString,
+  q: Value,
+  diagnostics: string[],
+) {
+  const intervals = [];
+  for (const b of bore) {
+    for (const p of string.parts) {
+      const topFt = Math.max(b.topFt, p.topFt),
+        bottomFt = Math.min(b.bottomFt, p.bottomFt);
+      const lengthFt = bottomFt - topFt;
+      if (lengthFt <= 0) continue;
+      if (p.odIn === null || b.diameterIn <= p.odIn) {
+        diagnostics.push(
+          (p.odIn === null ? "missing:od:" : "invalid:clearance:") + p.id,
+        );
+        return null;
+      }
+      // Radial clearance is half the diameter gap. The annular capacity uses (D − OD)(D + OD) / K.
+      const gap = b.diameterIn - p.odIn;
+      const square = gap * (b.diameterIn + p.odIn);
+      const capacityBblFt = square / VOLUME_FACTOR;
+      const volumeBbl = finite(capacityBblFt * lengthFt);
+      intervals.push({
+        topFt,
+        bottomFt,
+        lengthFt,
+        partId: p.id,
+        sectionIds: b.sectionIds,
+        radialClearanceIn: gap / 2,
+        capacityBblFt,
+        volumeBbl,
+        annular: velocity(square, q),
+        internal:
+          p.idIn !== null && p.idIn > 0
+            ? velocity(p.idIn ** 2, string.passage === "open" ? q : null)
+            : null,
+        returnMinutes: travel(volumeBbl, q),
+      });
+    }
+  }
+  return intervals;
+}
+
+/** Combine bore, inserted string and loop flow for one report. Below-bit volume stays outside the cycle. */
+export function calculateHydraulics(input: HydraulicsInput) {
+  const bore = calculateWellbore(input);
+  const assembly = calculateAssembly({
+    ...input,
+    bitFt:
+      input.totalFt != null &&
+      input.bitFt != null &&
+      input.bitFt > input.totalFt
+        ? null
+        : input.bitFt,
+    diameterUnit: input.toolDiameterUnit,
+  });
+  const diagnostics = [...bore.diagnostics, ...assembly.diagnostics];
+  const q = magnitude(input.loopGpm, "flow", diagnostics);
+  const string = assembly.inserted;
+  const intervals =
+    bore.toBit && string
+      ? intersect(bore.toBit.intervals, string, q, diagnostics)
+      : null;
+  const annularBbl = intervals ? sum(intervals.map((i) => i.volumeBbl)) : null;
+  const passage: Passage =
+    string?.passage === "blocked"
+      ? "blocked"
+      : string?.passage === "open" && intervals
+        ? "open"
+        : "unknown";
+  const circulation = calculateCirculation({
+    ...input,
+    passage,
+    annularBbl,
+    internalBbl: string?.internalBbl,
+  });
+  return {
+    bore,
+    assembly,
+    intervals,
+    annularBbl,
+    passage,
+    circulation,
+    diagnostics: [...new Set([...diagnostics, ...circulation.diagnostics])],
+  };
+}

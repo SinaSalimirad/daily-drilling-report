@@ -1,3 +1,4 @@
+import { MAX_PUMP_EFFICIENCY_PERCENT } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -74,7 +75,7 @@ export const pumpReading = pgTable(
     }),
     check(
       "pump_reading_efficiency_percent_range",
-      sql`${table.efficiency_percent} > 0 AND ${table.efficiency_percent} <= 100`,
+      sql`${table.efficiency_percent} > 0 AND ${table.efficiency_percent} <= ${MAX_PUMP_EFFICIENCY_PERCENT}`.inlineParams(),
     ),
     check(
       "pump_reading_liner_diameter_positive",

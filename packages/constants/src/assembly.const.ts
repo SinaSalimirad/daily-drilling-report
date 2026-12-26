@@ -15,4 +15,8 @@ export const TOOL = [
   "other",
 ] as const;
 
-export const MODE = ["simple", "detailed"] as const;
+export const ASSEMBLY_MODE = {
+  SIMPLE: "simple",
+  DETAILED: "detailed",
+} as const;
+export const MODE = [ASSEMBLY_MODE.SIMPLE, ASSEMBLY_MODE.DETAILED] as const;

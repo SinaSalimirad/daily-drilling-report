@@ -45,6 +45,12 @@
         "tailwindcss": "4.3.3",
       },
     },
+    "packages/calc": {
+      "name": "@daily-drilling-report/calc",
+      "dependencies": {
+        "@daily-drilling-report/constants": "workspace:*",
+      },
+    },
     "packages/constants": {
       "name": "@daily-drilling-report/constants",
     },
@@ -157,6 +163,8 @@
     "@borewit/text-codec": ["@borewit/text-codec@0.2.3", "", {}, "sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw=="],
 
     "@daily-drilling-report/api": ["@daily-drilling-report/api@workspace:apps/api"],
+
+    "@daily-drilling-report/calc": ["@daily-drilling-report/calc@workspace:packages/calc"],
 
     "@daily-drilling-report/constants": ["@daily-drilling-report/constants@workspace:packages/constants"],
 
