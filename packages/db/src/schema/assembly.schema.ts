@@ -46,19 +46,20 @@ export const assembly = pgTable(
     ...diameters(),
     ...timestamps,
   },
-  (t) => [
-    unique().on(t.id, t.mode),
+  (table) => [
+    unique().on(table.id, table.mode),
+    check("assembly_sort_order_positive", sql`${table.sort_order} > 0`),
     check(
       "assembly_dimensions_by_mode",
       sql`
-    (${t.mode} = 'simple' AND ${t.length} IS NOT NULL AND ${t.length} > 0)
-    OR (${t.mode} = 'detailed' AND ${t.length} IS NULL
-      AND ${t.inner_diameter} IS NULL AND ${t.outer_diameter} IS NULL)
+    (${table.mode} = 'simple' AND ${table.length} IS NOT NULL AND ${table.length} > 0)
+    OR (${table.mode} = 'detailed' AND ${table.length} IS NULL
+      AND ${table.inner_diameter} IS NULL AND ${table.outer_diameter} IS NULL)
   `,
     ),
     check(
       "assembly_diameters",
-      sql`${t.inner_diameter} >= 0 AND ${t.outer_diameter} >= 0`,
+      sql`${table.inner_diameter} >= 0 AND ${table.outer_diameter} >= 0`,
     ),
   ],
 );
@@ -74,17 +75,19 @@ export const assemblySection = pgTable(
     ...diameters(),
     ...timestamps,
   },
-  (t) => [
+  (table) => [
+    check("assembly_section_sort_order_positive", sql`${table.sort_order} > 0`),
+
     // The composite key prevents attaching sections to a simple component.
-    check("section_detailed_only", sql`${t.assembly_mode} = 'detailed'`),
+    check("section_detailed_only", sql`${table.assembly_mode} = 'detailed'`),
     foreignKey({
-      columns: [t.assembly_id, t.assembly_mode],
+      columns: [table.assembly_id, table.assembly_mode],
       foreignColumns: [assembly.id, assembly.mode],
     }).onDelete("cascade"),
-    unique().on(t.assembly_id, t.sort_order),
+    unique().on(table.assembly_id, table.sort_order),
     check(
       "section_dimensions",
-      sql`${t.length} > 0 AND ${t.inner_diameter} >= 0 AND ${t.outer_diameter} >= 0`,
+      sql`${table.length} > 0 AND ${table.inner_diameter} >= 0 AND ${table.outer_diameter} >= 0`,
     ),
   ],
 );

@@ -17,7 +17,7 @@ export type CreatePlannedWellboreSchema = z.infer<
 export const createWellboreSchema = z.object({
   well_id: z.uuid(),
   section_type: wellboreSectionTypeSchema,
-  sort_order: z.int32(),
+  sort_order: z.int32().positive(),
   bottom_md: lengthMeasurement.nullish(),
   inner_diameter: measurement.nullish(),
   outer_diameter: measurement.nullish(),

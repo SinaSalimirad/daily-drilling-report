@@ -1,5 +1,3 @@
-export const MUD_SYSTEM_TYPE = ["water_based", "oil_based", "brine"] as const;
-
 export const MUD_TYPE = [
   "Drill Water",
   "Bentonite Mud",

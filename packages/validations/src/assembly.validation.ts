@@ -11,7 +11,7 @@ export const assemblySectionSchema = z.strictObject({
 });
 
 const component = {
-  sort_order: z.int32(),
+  sort_order: z.int32().positive(),
   tool: assemblyToolSchema,
 };
 
