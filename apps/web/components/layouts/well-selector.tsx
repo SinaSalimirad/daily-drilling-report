@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useWells } from "@/components/wells/well-queries";
+import { useWells } from "@/hooks/use-wells";
 
 const storageKey = "dmr.activeWellId";
 
@@ -24,7 +25,7 @@ export function WellSelector() {
     }
   }, []);
 
-  if ((!wells && isError) || wells?.length === 0) {
+  if (!wells && isError) {
     return (
       <Button
         variant="ghost"
@@ -33,9 +34,7 @@ export function WellSelector() {
         aria-label="Retry loading wells"
         onClick={() => void refetch()}
       >
-        <span className="truncate">
-          {isError ? "Wells unavailable" : "No wells"}
-        </span>
+        <span className="truncate">Wells unavailable</span>
         <RefreshCw aria-hidden="true" />
       </Button>
     );
@@ -58,12 +57,18 @@ export function WellSelector() {
     >
       <SelectTrigger
         aria-label="Active well"
-        disabled={!wells}
-        className="min-w-0 max-w-[40vw] rounded-[4px] border-white/25 bg-white/10 text-white data-placeholder:text-white/90 sm:max-w-52 [&_svg]:text-white"
+        disabled={!wells?.length}
+        className="w-48 min-w-0 max-w-[40vw] bg-background text-foreground"
       >
         <SelectValue
           className="min-w-0 truncate"
-          placeholder={wells ? "Select well" : "Loading wells…"}
+          placeholder={
+            !wells
+              ? "Loading wells…"
+              : wells.length
+                ? "Select well"
+                : "No wells"
+          }
         />
       </SelectTrigger>
       <SelectContent
@@ -71,11 +76,13 @@ export function WellSelector() {
         alignItemWithTrigger={false}
         className="w-max max-w-[min(90vw,22rem)] min-w-48"
       >
-        {options.map(({ value, label }) => (
-          <SelectItem key={value} value={value}>
-            <span className="whitespace-normal break-all">{label}</span>
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          {options.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              <span className="whitespace-normal break-all">{label}</span>
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

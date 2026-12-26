@@ -7,18 +7,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { type ModuleItem, reportModules } from "./report-modules";
-import type { RibbonGroup } from "./ribbon-tabs";
+import type { CommandGroupProps, CommandProps } from "./_types/ribbon";
+import { reportModules } from "./report-modules";
 
 const modules = new Map(reportModules.map((item) => [item.slug, item]));
 
-function Command({
-  slug,
-  large = false,
-}: {
-  slug: ModuleItem["slug"];
-  large?: boolean;
-}) {
+function Command({ slug, large = false }: CommandProps) {
   const path = usePathname();
   const item = modules.get(slug);
   if (!item) return null;
@@ -74,7 +68,7 @@ function Command({
   );
 }
 
-export function CommandGroup({ group }: { group: RibbonGroup }) {
+export function CommandGroup({ group }: CommandGroupProps) {
   return (
     <section
       aria-label={group.label}

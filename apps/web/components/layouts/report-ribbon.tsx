@@ -1,11 +1,16 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
 import { ChevronDown, ChevronUp, FolderOpen, Printer } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,10 +19,9 @@ import { CommandGroup } from "./ribbon-group";
 import { ribbonTabs } from "./ribbon-tabs";
 
 function FileMenu() {
-  const [open, setOpen] = useState(false);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         render={
           <Button
             variant="ghost"
@@ -26,35 +30,16 @@ function FileMenu() {
         }
       >
         File
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner align="start" sideOffset={1} className="z-50">
-          <Popover.Popup className="w-48 rounded-b-md border bg-background p-1 shadow-lg">
-            <Button
-              nativeButton={false}
-              render={<Link href="/" />}
-              onClick={() => setOpen(false)}
-              variant="ghost"
-              className="w-full justify-start rounded-sm"
-            >
-              <FolderOpen />
-              All modules
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full justify-start rounded-sm"
-              onClick={() => {
-                setOpen(false);
-                window.print();
-              }}
-            >
-              <Printer />
-              Print
-            </Button>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuItem render={<Link href="/" />}>
+          <FolderOpen /> All modules
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => window.print()}>
+          <Printer /> Print
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

@@ -1,14 +1,6 @@
-import type { ModuleItem } from "./report-modules";
+import type { RibbonTab } from "./_types/ribbon";
 
-type Slug = ModuleItem["slug"];
-
-export type RibbonGroup = {
-  label: string;
-  large: Slug[];
-  compact?: Slug[];
-};
-
-export const ribbonTabs: { name: string; groups: RibbonGroup[] }[] = [
+export const ribbonTabs: RibbonTab[] = [
   {
     name: "Home",
     groups: [

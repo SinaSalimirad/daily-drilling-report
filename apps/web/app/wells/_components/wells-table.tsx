@@ -29,7 +29,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useWells, type Well } from "./well-queries";
+import { useWells } from "@/hooks/use-wells";
+import type { Well } from "@/types/well.type";
+import { DeleteWellDialog } from "./delete-well-dialog";
+import { WellDialog } from "./well-dialog";
 
 function timestamp(value: string) {
   return (
@@ -58,6 +61,16 @@ const columns: ColumnDef<Well>[] = [
     accessorKey: "updated_at",
     header: "Last updated",
     cell: ({ row }) => timestamp(row.original.updated_at),
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <div className="flex items-center justify-end gap-1">
+        <WellDialog well={row.original} />
+        <DeleteWellDialog well={row.original} />
+      </div>
+    ),
   },
 ];
 const empty: Well[] = [];
@@ -131,6 +144,18 @@ function WellsGrid() {
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => {
+                if (!header.column.getCanSort())
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className="w-24 px-4 text-center text-xs"
+                    >
+                      {flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                    </TableHead>
+                  );
                 const sort = header.column.getIsSorted();
                 const Icon =
                   sort === "asc"

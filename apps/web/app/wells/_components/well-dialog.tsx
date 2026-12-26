@@ -1,8 +1,11 @@
 "use client";
 
-import { createWellSchema } from "@daily-drilling-report/validations";
+import {
+  createWellSchema,
+  updateWellSchema,
+} from "@daily-drilling-report/validations";
 import { useForm } from "@tanstack/react-form";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,22 +19,24 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useCreateWell } from "./well-queries";
+import { useWellMutation } from "../_hooks/use-well-mutation";
+import type { WellDialogProps } from "../_types/well";
 
-export function NewWellDialog() {
+export function WellDialog({ well }: WellDialogProps) {
+  const schema = well ? updateWellSchema : createWellSchema;
   const [open, setOpen] = useState(false);
-  const create = useCreateWell();
+  const save = useWellMutation();
   const form = useForm({
-    defaultValues: { name: "" },
-    validators: { onSubmit: createWellSchema },
-    onSubmit: async ({ value }) => {
-      await create
-        .mutateAsync(createWellSchema.parse(value), {
-          onSuccess: () => setOpen(false),
-        })
-        .catch(() => {
-          // The mutation error is displayed inline.
-        });
+    defaultValues: { name: well?.name ?? "" },
+    validators: { onSubmit: schema },
+    onSubmit: ({ value }) => {
+      const input = schema.parse(value);
+      save.mutate(
+        well
+          ? { action: "update", id: well.id, input }
+          : { action: "create", input },
+        { onSuccess: () => setOpen(false) },
+      );
     },
   });
 
@@ -39,26 +44,43 @@ export function NewWellDialog() {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (create.isPending) return;
+        if (save.isPending) return;
         if (next) {
-          form.reset();
-          create.reset();
+          form.reset({ name: well?.name ?? "" });
+          save.reset();
         }
         setOpen(next);
       }}
     >
-      <DialogTrigger
-        render={
-          <Button className="rounded-md bg-[#1b6348] hover:bg-emerald-900" />
-        }
-      >
-        <Plus /> New well
-      </DialogTrigger>
-      <DialogContent showCloseButton={!create.isPending}>
+      {well ? (
+        <DialogTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Edit ${well.name}`}
+              title="Edit well"
+            />
+          }
+        >
+          <Pencil />
+        </DialogTrigger>
+      ) : (
+        <DialogTrigger
+          render={
+            <Button className="rounded-md bg-[#1b6348] hover:bg-emerald-900" />
+          }
+        >
+          <Plus /> New well
+        </DialogTrigger>
+      )}
+      <DialogContent showCloseButton={!save.isPending}>
         <DialogHeader>
-          <DialogTitle>New well</DialogTitle>
+          <DialogTitle>{well ? "Edit well" : "New well"}</DialogTitle>
           <DialogDescription>
-            Enter a name to add this well to your reports.
+            {well
+              ? "Update the well name in your reports."
+              : "Enter a name to add this well to your reports."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -83,7 +105,7 @@ export function NewWellDialog() {
                     placeholder="e.g. North Ridge 12"
                     required
                     maxLength={128}
-                    disabled={create.isPending}
+                    disabled={save.isPending}
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                     onBlur={field.handleBlur}
@@ -103,9 +125,9 @@ export function NewWellDialog() {
               );
             }}
           </form.Field>
-          {create.isError && (
+          {save.isError && (
             <p role="alert" className="text-destructive">
-              {create.error.message}
+              {save.error.message}
             </p>
           )}
           <DialogFooter>
@@ -114,7 +136,7 @@ export function NewWellDialog() {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={create.isPending}
+                  disabled={save.isPending}
                 />
               }
             >
@@ -123,9 +145,15 @@ export function NewWellDialog() {
             <Button
               type="submit"
               className="bg-[#1b6348] hover:bg-emerald-900"
-              disabled={create.isPending}
+              disabled={save.isPending}
             >
-              {create.isPending ? "Creating…" : "Create well"}
+              {well
+                ? save.isPending
+                  ? "Saving…"
+                  : "Save changes"
+                : save.isPending
+                  ? "Creating…"
+                  : "Create well"}
             </Button>
           </DialogFooter>
         </form>

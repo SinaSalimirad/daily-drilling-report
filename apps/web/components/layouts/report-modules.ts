@@ -9,21 +9,13 @@ import {
   Gauge,
   Layers,
   ListChecks,
-  type LucideIcon,
   Ruler,
   Settings2,
   Waves,
   Waypoints,
 } from "lucide-react";
 
-type ReportModule = {
-  slug: string;
-  name: string;
-  icon: LucideIcon;
-  description: string;
-  fields: readonly string[];
-};
-
+import type { ModuleGroup } from "./_types/report-module";
 export const moduleGroups = [
   {
     name: "Well",
@@ -179,12 +171,8 @@ export const moduleGroups = [
       },
     ],
   },
-] as const satisfies readonly {
-  name: string;
-  modules: readonly ReportModule[];
-}[];
+] as const satisfies readonly ModuleGroup[];
 
-export type ModuleItem = (typeof moduleGroups)[number]["modules"][number];
-export const reportModules = moduleGroups.flatMap<ModuleItem>(
-  (group) => group.modules,
-);
+export const reportModules = moduleGroups.flatMap<
+  (typeof moduleGroups)[number]["modules"][number]
+>((group) => group.modules);
