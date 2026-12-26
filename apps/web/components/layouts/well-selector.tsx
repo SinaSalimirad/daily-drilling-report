@@ -51,7 +51,7 @@ export function WellSelector() {
       <Button
         variant="ghost"
         size="sm"
-        className="text-xs font-normal text-white/90"
+        className="min-w-0 shrink rounded-[4px] text-xs font-normal text-white/90"
         aria-label="Retry loading wells"
         onClick={() => {
           setFailed(false);
@@ -85,7 +85,7 @@ export function WellSelector() {
       <SelectTrigger
         aria-label="Active well"
         disabled={!wells}
-        className="max-w-[40vw] border-white/20 bg-white/10 text-white data-placeholder:text-white/90 sm:max-w-52 [&_svg]:text-white"
+        className="min-w-0 max-w-[40vw] rounded-[4px] border-white/25 bg-white/10 text-white data-placeholder:text-white/90 sm:max-w-52 [&_svg]:text-white"
       >
         <SelectValue
           className="min-w-0 truncate"
