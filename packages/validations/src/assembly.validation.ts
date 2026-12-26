@@ -1,22 +1,8 @@
+import { TOOL } from "@daily-drilling-report/constants";
 import { z } from "zod";
 import { lengthMeasurement, measurement } from "./measurements";
 
-export const assemblyToolSchema = z.enum([
-  "drill_pipe",
-  "heavy_weight_drill_pipe",
-  "drill_collar",
-  "drill_bit",
-  "mud_motor",
-  "stabilizer",
-  "mwd",
-  "lwd",
-  "drilling_jar",
-  "reamer",
-  "crossover_sub",
-  "float_sub",
-  "bit_sub",
-  "other",
-]);
+export const assemblyToolSchema = z.enum(TOOL);
 
 export const assemblySectionSchema = z.strictObject({
   length: lengthMeasurement.positive(),

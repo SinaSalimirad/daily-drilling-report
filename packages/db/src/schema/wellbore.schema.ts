@@ -1,3 +1,4 @@
+import { WELLBORE_SECTION_TYPE } from "@daily-drilling-report/constants";
 import {
   integer,
   numeric,
@@ -8,16 +9,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./shared/columns";
 import { well } from "./well.schema";
-
-export const WELLBORE_SECTION_TYPE = [
-  "conductor",
-  "surface_casing",
-  "intermediate_casing",
-  "production_casing",
-  "intermediate_liner",
-  "production_liner",
-  "open_hole",
-] as const;
 
 export const sectionType = pgEnum("section_type", WELLBORE_SECTION_TYPE);
 

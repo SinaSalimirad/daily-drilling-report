@@ -45,9 +45,13 @@
         "tailwindcss": "4.3.3",
       },
     },
+    "packages/constants": {
+      "name": "@daily-drilling-report/constants",
+    },
     "packages/db": {
       "name": "@daily-drilling-report/db",
       "dependencies": {
+        "@daily-drilling-report/constants": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "pg": "^8.23.1",
       },
@@ -59,6 +63,7 @@
     "packages/validations": {
       "name": "@daily-drilling-report/validations",
       "dependencies": {
+        "@daily-drilling-report/constants": "workspace:*",
         "zod": "^4.6.7",
       },
     },
@@ -152,6 +157,8 @@
     "@borewit/text-codec": ["@borewit/text-codec@0.2.3", "", {}, "sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw=="],
 
     "@daily-drilling-report/api": ["@daily-drilling-report/api@workspace:apps/api"],
+
+    "@daily-drilling-report/constants": ["@daily-drilling-report/constants@workspace:packages/constants"],
 
     "@daily-drilling-report/db": ["@daily-drilling-report/db@workspace:packages/db"],
 

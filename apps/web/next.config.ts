@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@daily-drilling-report/validations"],
+  transpilePackages: [
+    "@daily-drilling-report/constants",
+    "@daily-drilling-report/validations",
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

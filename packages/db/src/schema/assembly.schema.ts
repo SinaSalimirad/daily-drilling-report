@@ -1,3 +1,4 @@
+import { MODE, TOOL } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -11,23 +12,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./shared/columns";
 
-export const tool = pgEnum("tool", [
-  "drill_pipe",
-  "heavy_weight_drill_pipe",
-  "drill_collar",
-  "drill_bit",
-  "mud_motor",
-  "stabilizer",
-  "mwd",
-  "lwd",
-  "drilling_jar",
-  "reamer",
-  "crossover_sub",
-  "float_sub",
-  "bit_sub",
-  "other",
-]);
-export const assemblyMode = pgEnum("assembly_mode", ["simple", "detailed"]);
+export const tool = pgEnum("tool", TOOL);
+
+export const assemblyMode = pgEnum("assembly_mode", MODE);
 
 function diameters() {
   return {

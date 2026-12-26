@@ -1,15 +1,8 @@
+import { WELLBORE_SECTION_TYPE } from "@daily-drilling-report/constants";
 import { z } from "zod";
 import { lengthMeasurement, measurement } from "./measurements";
 
-export const wellboreSectionTypeSchema = z.enum([
-  "conductor",
-  "surface_casing",
-  "intermediate_casing",
-  "production_casing",
-  "intermediate_liner",
-  "production_liner",
-  "open_hole",
-]);
+export const wellboreSectionTypeSchema = z.enum(WELLBORE_SECTION_TYPE);
 
 export const createPlannedWellboreSchema = z.object({
   section_size: measurement.nullish(),
