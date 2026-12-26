@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { ReportRibbon } from "./report-ribbon";
+import { WellSelector } from "./well-selector";
 
 export function AppHeader() {
   const [date, setDate] = useState<Date | undefined>();
@@ -28,13 +29,18 @@ export function AppHeader() {
     <header className="sticky top-0 z-30 w-full border-b border-zinc-200 bg-[#1b6348]">
       <div className="text-white">
         <div className="flex min-h-11 w-full flex-wrap items-center justify-end gap-1 px-2 py-1 sm:gap-3 sm:px-4 [&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_button[aria-expanded=true]]:bg-white/15 [&_button[aria-expanded=true]]:text-white">
-          <Link
-            href="/"
-            className="mr-auto flex items-center gap-2 text-sm font-semibold tracking-tight max-sm:w-full md:text-base"
-          >
-            <Sheet className="size-5 text-white" aria-hidden="true" />
-            Daily Drilling Report
-          </Link>
+          <div className="mr-auto flex min-w-0 items-center gap-2 max-md:w-full sm:gap-4">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-sm font-semibold tracking-tight md:text-base"
+            >
+              <Sheet className="size-5 text-white" aria-hidden="true" />
+              Daily Drilling Report
+            </Link>
+            <div className="min-w-0 border-l border-white/25 pl-2 sm:pl-4">
+              <WellSelector />
+            </div>
+          </div>
           <nav aria-label="Report date" className="flex items-center gap-1">
             <Button
               variant="ghost"

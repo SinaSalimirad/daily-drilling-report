@@ -3,10 +3,13 @@
 import { Popover } from "@base-ui/react/popover";
 import { ChevronDown, ChevronUp, FolderOpen, Printer } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { moduleGroups } from "./report-modules";
 import { CommandGroup } from "./ribbon-group";
 import { ribbonTabs } from "./ribbon-tabs";
 
@@ -57,10 +60,15 @@ function FileMenu() {
 
 export function ReportRibbon() {
   const [collapsed, setCollapsed] = useState(false);
+  const path = usePathname();
+  const currentTab =
+    moduleGroups.find((group) =>
+      group.modules.some((item) => path === `/${item.slug}`),
+    )?.name ?? "Home";
   const Toggle = collapsed ? ChevronDown : ChevronUp;
   return (
     <nav aria-label="Report modules">
-      <Tabs defaultValue="Home" className="w-full gap-0">
+      <Tabs key={path} defaultValue={currentTab} className="w-full gap-0">
         <div className="flex items-end pr-2">
           <FileMenu />
           <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
@@ -77,6 +85,12 @@ export function ReportRibbon() {
                   className="h-8 flex-none rounded-none rounded-t-md border-none px-4 text-[13px] font-normal text-white hover:bg-white/10 hover:text-white focus-visible:ring-inset data-active:bg-background data-active:font-medium data-active:text-emerald-900 data-active:hover:bg-background data-active:hover:text-emerald-900 group-data-[variant=default]/tabs-list:data-active:shadow-none"
                 >
                   {name}
+                  {name === currentTab && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1 h-0.5 w-4 rounded-full bg-white/70 in-data-active:hidden"
+                    />
+                  )}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -94,23 +108,25 @@ export function ReportRibbon() {
           </Button>
         </div>
         <div id="report-ribbon" hidden={collapsed} className="bg-background">
-          {ribbonTabs.map(({ name, groups }) => (
-            <TabsContent key={name} value={name} className="overflow-x-auto">
-              <div className="flex w-max items-stretch px-1 py-1.5">
-                {groups.map((group, index) => (
-                  <Fragment key={group.label}>
-                    {index > 0 && (
-                      <Separator
-                        orientation="vertical"
-                        className="my-1.5 bg-zinc-200"
-                      />
-                    )}
-                    <CommandGroup group={group} />
-                  </Fragment>
-                ))}
-              </div>
-            </TabsContent>
-          ))}
+          <TooltipProvider delay={450}>
+            {ribbonTabs.map(({ name, groups }) => (
+              <TabsContent key={name} value={name} className="overflow-x-auto">
+                <div className="flex w-max items-stretch px-1 py-1.5">
+                  {groups.map((group, index) => (
+                    <Fragment key={group.label}>
+                      {index > 0 && (
+                        <Separator
+                          orientation="vertical"
+                          className="my-2 bg-zinc-200/80"
+                        />
+                      )}
+                      <CommandGroup group={group} />
+                    </Fragment>
+                  ))}
+                </div>
+              </TabsContent>
+            ))}
+          </TooltipProvider>
         </div>
       </Tabs>
     </nav>
