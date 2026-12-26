@@ -16,9 +16,9 @@
     "format": "biome format --write .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "db:generate": "bun --env-file=.env run --filter @daily-drilling-report/db db:generate",
-    "db:studio": "bun --env-file=.env run --filter @daily-drilling-report/db db:studio",
-    "db:migrate": "bun --env-file=.env run --filter @daily-drilling-report/db db:migrate"
+    "db:generate": "bun run --cwd packages/db db:generate",
+    "db:studio": "bun run --cwd packages/db db:studio",
+    "db:migrate": "bun run --cwd packages/db db:migrate"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",

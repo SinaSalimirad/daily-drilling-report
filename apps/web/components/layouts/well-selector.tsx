@@ -1,5 +1,4 @@
 "use client";
-
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,57 +9,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useWells } from "@/components/wells/well-queries";
 
-type Well = { id: string; name: string };
 const storageKey = "dmr.activeWellId";
 
 export function WellSelector() {
-  const [wells, setWells] = useState<Well[] | null>(null);
+  const { data: wells, isError, refetch } = useWells();
   const [selected, setSelected] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
   useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch("/api/wells", {
-          signal: controller.signal,
-          cache: attempt ? "reload" : "default",
-        });
-        if (!response.ok) throw new Error("Wells unavailable");
-        const rows: Well[] = await response.json();
-        if (controller.signal.aborted) return;
-        setWells(rows);
-        try {
-          const saved = localStorage.getItem(storageKey);
-          if (rows.some((row) => row.id === saved)) setSelected(saved);
-        } catch {
-          // Storage may be disabled in a private window.
-        }
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
+    try {
+      setSelected(localStorage.getItem(storageKey));
+    } catch {
+      // Storage may be disabled in a private window.
     }
-    load();
-    return () => controller.abort();
-  }, [attempt]);
+  }, []);
 
-  if (failed || wells?.length === 0) {
+  if ((!wells && isError) || wells?.length === 0) {
     return (
       <Button
         variant="ghost"
         size="sm"
         className="min-w-0 shrink rounded-[4px] text-xs font-normal text-white/90"
         aria-label="Retry loading wells"
-        onClick={() => {
-          setFailed(false);
-          setWells(null);
-          setAttempt((n) => n + 1);
-        }}
+        onClick={() => void refetch()}
       >
         <span className="truncate">
-          {failed ? "Wells unavailable" : "No wells"}
+          {isError ? "Wells unavailable" : "No wells"}
         </span>
         <RefreshCw aria-hidden="true" />
       </Button>
@@ -71,7 +45,7 @@ export function WellSelector() {
   return (
     <Select
       items={options}
-      value={selected}
+      value={wells?.some((well) => well.id === selected) ? selected : null}
       onValueChange={(id) => {
         setSelected(id);
         try {

@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { reportModules } from "@/components/layouts/report-modules";
 
 export function generateStaticParams() {
-  return reportModules.map(({ slug }) => ({ module: slug }));
+  return reportModules
+    .filter(({ slug }) => slug !== "wells")
+    .map(({ slug }) => ({ module: slug }));
 }
 
 export default async function ModulePage({ params }: PageProps<"/[module]">) {

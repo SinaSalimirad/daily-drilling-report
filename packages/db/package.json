@@ -19,8 +19,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio",
-    "db:migrate": "drizzle-kit migrate"
+    "db:generate": "bun --env-file=../../.env run drizzle-kit generate",
+    "db:studio": "bun --env-file=../../.env run drizzle-kit studio",
+    "db:migrate": "bun --env-file=../../.env run drizzle-kit migrate"
   }
 }

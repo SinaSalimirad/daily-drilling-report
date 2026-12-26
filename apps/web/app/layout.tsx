@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
 import "@/styles/globals.css";
 import { AppHeader } from "@/components/layouts/app-header";
+import { QueryProvider } from "@/components/query-provider";
 
 export const metadata: Metadata = {
   title: "Daily Drilling Report",
@@ -16,8 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
-        <AppHeader />
-        <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+        <QueryProvider>
+          <AppHeader />
+          <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+        </QueryProvider>
       </body>
     </html>
   );
