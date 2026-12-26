@@ -1,69 +1,98 @@
-import Image from "next/image";
+"use client";
+
+import { ArrowUpRight, Search } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { moduleGroups } from "@/components/layouts/report-modules";
+import { Input } from "@/components/ui/input";
 
 export default function Home() {
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const matches = moduleGroups
+    .map((group) => ({
+      ...group,
+      modules: group.modules.filter((item) =>
+        [group.name, item.name, item.description, ...item.fields]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      ),
+    }))
+    .filter((group) => group.modules.length);
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white sm:items-start">
-        <Image
-          className="h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="flex-1 bg-zinc-50">
+      <div className="w-full px-4 py-8 sm:px-5 sm:py-12">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Report modules
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <Input
+              type="search"
+              aria-label="Find a module"
+              placeholder="Find a module…"
+              className="h-10 bg-background pl-9"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
         </div>
-      </main>
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {matches.map((group) => (
+            <section
+              key={group.name}
+              className="overflow-hidden rounded-xl border bg-background"
+            >
+              <h2 className="flex items-center justify-between border-b px-5 py-3 text-sm font-semibold text-teal-900">
+                {group.name}
+                <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                  {group.modules.length}
+                </span>
+              </h2>
+              <ul className="divide-y">
+                {group.modules.map(
+                  ({ slug, name, description, icon: Icon }) => (
+                    <li key={slug}>
+                      <Link
+                        href={`/${slug}`}
+                        className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-teal-50/60 focus-visible:outline-offset-[-3px]"
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          className="size-5 shrink-0 text-teal-700"
+                          strokeWidth={1.7}
+                        />
+                        <span className="flex-1">
+                          <span className="block text-sm font-medium">
+                            {name}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {description}
+                          </span>
+                        </span>
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className="size-4 text-zinc-400 group-hover:text-teal-700"
+                        />
+                      </Link>
+                    </li>
+                  ),
+                )}
+              </ul>
+            </section>
+          ))}
+        </div>
+        {!matches.length && (
+          <output className="block py-10 text-center text-sm text-muted-foreground">
+            No matching modules. Try a different name or measurement.
+          </output>
+        )}
+      </div>
     </div>
   );
 }

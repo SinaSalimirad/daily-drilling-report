@@ -8,10 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Settings2,
+  Sheet,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { ReportRibbon } from "./report-ribbon";
 
 export function AppHeader() {
   const [date, setDate] = useState<Date | undefined>();
@@ -22,62 +25,16 @@ export function AppHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="mx-auto flex min-h-16 w-full max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
-          Daily Drilling Report
-        </span>
-
-        <div className="flex items-center gap-1 sm:gap-2">
-          <Popover.Root>
-            <Popover.Trigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Notifications"
-                />
-              }
-            >
-              <Bell aria-hidden="true" />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Positioner sideOffset={8} align="end">
-                <Popover.Popup className="z-50 w-64 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none">
-                  <p className="font-medium">Notifications</p>
-                  <p className="mt-2 text-muted-foreground">
-                    No new notifications.
-                  </p>
-                </Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
-
-          <Popover.Root>
-            <Popover.Trigger
-              render={
-                <Button variant="ghost" size="icon" aria-label="Settings" />
-              }
-            >
-              <Settings2 aria-hidden="true" />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Positioner sideOffset={8} align="end">
-                <Popover.Popup className="z-50 w-52 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none">
-                  <p className="font-medium">Settings</p>
-                  <p className="mt-2 text-muted-foreground">
-                    No settings available yet.
-                  </p>
-                </Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
-
-          <div
-            className="mx-1 hidden h-7 w-px bg-border sm:block"
-            aria-hidden="true"
-          />
-
+    <header className="sticky top-0 z-30 w-full border-b bg-background shadow-xs">
+      <div className="bg-[#217346] text-white">
+        <div className="flex min-h-11 w-full flex-wrap items-center justify-end gap-1 px-2 py-1 sm:gap-3 sm:px-4 [&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_button[aria-expanded=true]]:bg-white/15 [&_button[aria-expanded=true]]:text-white">
+          <Link
+            href="/"
+            className="mr-auto flex items-center gap-2 text-sm font-semibold tracking-tight max-sm:w-full md:text-base"
+          >
+            <Sheet className="size-5 text-white" aria-hidden="true" />
+            Daily Drilling Report
+          </Link>
           <nav aria-label="Report date" className="flex items-center gap-1">
             <Button
               variant="ghost"
@@ -96,7 +53,7 @@ export function AppHeader() {
                 render={
                   <Button
                     variant="outline"
-                    className="min-w-36 gap-2 tabular-nums"
+                    className="gap-2 border-white/25 bg-white/10 tabular-nums hover:bg-white/20 hover:text-white aria-expanded:bg-white/20 aria-expanded:text-white"
                     aria-label="Choose report date"
                   />
                 }
@@ -115,6 +72,7 @@ export function AppHeader() {
                   <Popover.Popup className="z-50 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
                     <Calendar
                       mode="single"
+                      defaultMonth={date}
                       selected={date}
                       onSelect={(selected) => {
                         if (selected) {
@@ -140,8 +98,54 @@ export function AppHeader() {
               <ChevronRight aria-hidden="true" />
             </Button>
           </nav>
+          <div className="flex items-center gap-1">
+            <Popover.Root>
+              <Popover.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Notifications"
+                  />
+                }
+              >
+                <Bell aria-hidden="true" />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner sideOffset={8} align="end">
+                  <Popover.Popup className="z-50 w-64 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none">
+                    <p className="font-medium">Notifications</p>
+                    <p className="mt-2 text-muted-foreground">
+                      No new notifications.
+                    </p>
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+
+            <Popover.Root>
+              <Popover.Trigger
+                render={
+                  <Button variant="ghost" size="icon" aria-label="Settings" />
+                }
+              >
+                <Settings2 aria-hidden="true" />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner sideOffset={8} align="end">
+                  <Popover.Popup className="z-50 w-52 rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none">
+                    <p className="font-medium">Settings</p>
+                    <p className="mt-2 text-muted-foreground">
+                      No settings available yet.
+                    </p>
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+          </div>
         </div>
       </div>
+      <ReportRibbon />
     </header>
   );
 }
