@@ -59,7 +59,7 @@ export function ReportRibbon() {
   const [collapsed, setCollapsed] = useState(false);
   const Toggle = collapsed ? ChevronDown : ChevronUp;
   return (
-    <nav aria-label="Report modules" className="bg-[#217346]">
+    <nav aria-label="Report modules">
       <Tabs defaultValue="Home" className="w-full gap-0">
         <div className="flex items-end pr-2">
           <FileMenu />
@@ -74,7 +74,7 @@ export function ReportRibbon() {
                   key={name}
                   value={name}
                   onClick={(event) => setCollapsed(event.detail === 2)}
-                  className="h-8 flex-none rounded-none border-none px-4 text-[13px] font-normal text-white hover:bg-white/10 hover:text-white focus-visible:ring-inset data-active:bg-[#f7f7f7] data-active:text-[#185c37] data-active:hover:bg-[#f7f7f7] data-active:hover:text-[#185c37] group-data-[variant=default]/tabs-list:data-active:shadow-none"
+                  className="h-8 flex-none rounded-none rounded-t-md border-none px-4 text-[13px] font-normal text-white hover:bg-white/10 hover:text-white focus-visible:ring-inset data-active:bg-background data-active:font-medium data-active:text-emerald-900 data-active:hover:bg-background data-active:hover:text-emerald-900 group-data-[variant=default]/tabs-list:data-active:shadow-none"
                 >
                   {name}
                 </TabsTrigger>
@@ -93,16 +93,16 @@ export function ReportRibbon() {
             <Toggle aria-hidden="true" />
           </Button>
         </div>
-        <div id="report-ribbon" hidden={collapsed} className="bg-[#f7f7f7]">
+        <div id="report-ribbon" hidden={collapsed} className="bg-background">
           {ribbonTabs.map(({ name, groups }) => (
             <TabsContent key={name} value={name} className="overflow-x-auto">
-              <div className="flex w-max items-stretch px-1 py-1">
+              <div className="flex w-max items-stretch px-1 py-1.5">
                 {groups.map((group, index) => (
                   <Fragment key={group.label}>
                     {index > 0 && (
                       <Separator
                         orientation="vertical"
-                        className="my-1 bg-zinc-300"
+                        className="my-1.5 bg-zinc-200"
                       />
                     )}
                     <CommandGroup group={group} />

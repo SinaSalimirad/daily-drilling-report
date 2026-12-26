@@ -25,8 +25,8 @@ export function AppHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b bg-background shadow-xs">
-      <div className="bg-[#217346] text-white">
+    <header className="sticky top-0 z-30 w-full border-b border-zinc-200 bg-[#1b6348]">
+      <div className="text-white">
         <div className="flex min-h-11 w-full flex-wrap items-center justify-end gap-1 px-2 py-1 sm:gap-3 sm:px-4 [&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_button[aria-expanded=true]]:bg-white/15 [&_button[aria-expanded=true]]:text-white">
           <Link
             href="/"
