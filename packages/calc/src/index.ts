@@ -9,6 +9,7 @@ export * from "./modules/circulation.calc";
 export * from "./modules/friction.calc";
 export * from "./modules/mud.calc";
 export * from "./modules/pit.calc";
+export * from "./modules/pressure-loss.calc";
 export * from "./modules/pump.calc";
 export * from "./modules/report.calc";
 export * from "./modules/reynolds.calc";

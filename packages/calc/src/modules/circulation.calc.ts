@@ -16,6 +16,7 @@ import type {
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
 import { calculateFanningFrictionFactor } from "./friction.calc";
+import { intervalPressure, pressureTotals } from "./pressure-loss.internal";
 import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
 import { finite, magnitude, round4, sum } from "./shared";
@@ -121,6 +122,7 @@ function intersect(
     region: FrictionInput["region"],
     speed: ReturnType<typeof velocity>,
     diameterIn: Value,
+    lengthFt: number,
     effectiveViscosityCp: Value,
     flowBehaviorIndex: Value | undefined,
   ) {
@@ -131,14 +133,22 @@ function intersect(
       effectiveViscosityCp,
       flowBehaviorIndex,
     });
+    const frictionFactor = calculateFanningFrictionFactor({
+      region,
+      reynoldsNumber: reynolds.reynoldsNumber,
+      flowBehaviorIndex,
+    });
     return {
       ...speed,
       effectiveViscosityCp,
       ...reynolds,
-      frictionFactor: calculateFanningFrictionFactor({
-        region,
-        reynoldsNumber: reynolds.reynoldsNumber,
-        flowBehaviorIndex,
+      frictionFactor,
+      ...intervalPressure({
+        frictionFactor,
+        mudWeightPpg,
+        velocityFtMin: speed.ftMin,
+        hydraulicDiameterIn: diameterIn,
+        lengthFt,
       }),
     };
   }
@@ -179,6 +189,7 @@ function intersect(
           "annulus",
           annular,
           gap,
+          lengthFt,
           calculateAnnularEffectiveViscosity({
             na: rheology?.na,
             ka: rheology?.ka,
@@ -193,6 +204,7 @@ function intersect(
               "pipe",
               internal,
               id,
+              lengthFt,
               calculatePipeEffectiveViscosity({
                 np: rheology?.np,
                 kp: rheology?.kp,
@@ -249,6 +261,13 @@ export function calculateHydraulics(input: HydraulicsInput) {
           diagnostics,
         )
       : null;
+  const pressureLoss = pressureTotals(intervals);
+  for (const interval of intervals ?? []) {
+    for (const flow of [interval.internal, interval.annular]) {
+      if (flow?.pressureLossPsi != null)
+        flow.pressureLossPsi = round4(flow.pressureLossPsi);
+    }
+  }
   const annularBbl = intervals ? sum(intervals.map((i) => i.volumeBbl)) : null;
   const passage: Passage =
     string?.passage === "blocked"
@@ -267,6 +286,7 @@ export function calculateHydraulics(input: HydraulicsInput) {
     assembly,
     rheology,
     intervals,
+    pressureLoss,
     annularBbl,
     passage,
     circulation,
