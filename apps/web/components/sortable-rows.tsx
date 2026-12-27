@@ -24,7 +24,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 
 type Move = (from: number, to: number) => void;
 
-export function SortableSections({
+export function SortableRows({
   ids,
   move,
   children,
@@ -61,9 +61,11 @@ export function SortableSections({
   );
 }
 
-export function SortableSectionRow({
+export function SortableRow({
   id,
   index,
+  kind = "section",
+  number = index + 1,
   selected,
   activate,
   move,
@@ -71,6 +73,8 @@ export function SortableSectionRow({
 }: {
   id: string;
   index: number;
+  kind?: string;
+  number?: string | number;
   selected: boolean;
   activate: (id: string) => void;
   move: Move;
@@ -102,9 +106,8 @@ export function SortableSectionRow({
           size="sm"
           {...attributes}
           {...listeners}
-          aria-label={`Move section ${index + 1}`}
-          title="Drag or use ↑ and ↓"
-          className="w-full cursor-grab touch-none gap-0 text-xs text-muted-foreground active:cursor-grabbing"
+          aria-label={`Move ${kind} ${number}`}
+          className="w-full cursor-grab touch-none gap-0 text-xs text-muted-foreground hover:bg-transparent hover:text-muted-foreground active:cursor-grabbing"
           onKeyDown={(event) => {
             if (
               !isDragging &&
@@ -118,7 +121,7 @@ export function SortableSectionRow({
           }}
         >
           <GripVertical />
-          {index + 1}
+          {number}
         </Button>
       </TableCell>
       {children}

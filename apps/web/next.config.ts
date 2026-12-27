@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${apiUrl}/:path*` }];
   },
   transpilePackages: [
+    "@daily-drilling-report/calc",
     "@daily-drilling-report/constants",
     "@daily-drilling-report/validations",
   ],

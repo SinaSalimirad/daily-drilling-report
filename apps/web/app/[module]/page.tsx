@@ -5,7 +5,10 @@ import { reportModules } from "@/components/layouts/report-modules";
 
 export function generateStaticParams() {
   return reportModules
-    .filter(({ slug }) => slug !== "wells" && slug !== "wellbore")
+    .filter(
+      ({ slug }) =>
+        !["wells", "wellbore", "assembly", "drill-string"].includes(slug),
+    )
     .map(({ slug }) => ({ module: slug }));
 }
 

@@ -5,11 +5,13 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Copy, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
+import { gridStyles } from "@/components/grid-styles";
+import { GridToolbar } from "@/components/grid-toolbar";
+import { SortableRow, SortableRows } from "@/components/sortable-rows";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
 import {
   Table,
   TableBody,
@@ -25,7 +27,6 @@ import { columns, toRow } from "../_lib/model";
 import type { GridProps, Section } from "../_types/grid";
 import { Cells, focusCell } from "./cells";
 import { Geometry } from "./geometry";
-import { SortableSectionRow, SortableSections } from "./sortable-sections";
 
 const tableColumns: ColumnDef<Section, string>[] = columns.map(
   ({ id, label, unit }) => ({
@@ -33,11 +34,7 @@ const tableColumns: ColumnDef<Section, string>[] = columns.map(
     header: () => (
       <>
         {label}
-        {unit && (
-          <span className="block text-[11px] font-normal text-muted-foreground">
-            {unit}
-          </span>
-        )}
+        {unit && <span className={gridStyles.unit}>{unit}</span>}
       </>
     ),
   }),
@@ -88,10 +85,10 @@ export function Sections(props: GridProps) {
     )
     .find(Boolean);
   return (
-    <div className="grid min-w-0 items-start gap-5 min-[1330px]:grid-cols-[minmax(0,1fr)_290px]">
+    <div className={gridStyles.layout}>
       <article
         inert={busy}
-        className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs [&_[data-slot=table-container]]:max-h-[51vh] [&_[data-slot=table-container]]:scroll-pt-24"
+        className={gridStyles.panel}
         onKeyDown={(e) => {
           if (!(e.ctrlKey || e.metaKey)) return;
           const key = e.key.toLowerCase();
@@ -101,97 +98,47 @@ export function Sections(props: GridProps) {
           else undo();
         }}
       >
-        <header className="flex flex-wrap items-center justify-between gap-2 p-4">
-          <div className="flex items-center gap-3">
-            <h2 className="font-semibold">Sections</h2>
-            {dirty && (
-              <span className="text-xs font-medium text-amber-700">
-                Unsaved changes
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {(
-              [
-                [
-                  "Delete selected sections",
-                  Trash2,
-                  !selected.length,
-                  () => {
-                    commit(
-                      table
-                        .getRowModel()
-                        .rows.filter((row) => !row.getIsSelected())
-                        .map((row) => row.original),
-                    );
-                    table.resetRowSelection();
-                  },
-                ],
-                [
-                  "Duplicate selected section",
-                  Copy,
-                  selected.length !== 1,
-                  () => add(selected[0].original),
-                ],
-                ["Undo", Undo2, !canUndo, undo],
-                ["Redo", Redo2, !canRedo, redo],
-              ] as const
-            ).map(([name, Icon, disabled, click]) => (
-              <Button
-                key={name}
-                variant="ghost"
-                size="icon-sm"
-                aria-label={name}
-                title={name}
-                disabled={disabled}
-                onClick={click}
-              >
-                <Icon />
-              </Button>
-            ))}
-            <Separator
-              orientation="vertical"
-              className="mx-1 data-vertical:h-5"
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!dirty && !canRedo}
-              onClick={() => {
-                discard();
-                table.resetRowSelection();
-              }}
-            >
-              Discard
-            </Button>
-            <Button
-              size="sm"
-              className="bg-[#1b6348] hover:bg-emerald-900"
-              disabled={!dirty || !!errors.size}
-              onClick={save}
-            >
-              <Save />
-              {busy ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        </header>
+        <GridToolbar
+          title="Sections"
+          item="section"
+          count={selected.length}
+          dirty={dirty}
+          busy={busy}
+          invalid={!!errors.size}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          undo={undo}
+          redo={redo}
+          save={save}
+          remove={() => {
+            commit(
+              table
+                .getRowModel()
+                .rows.filter((row) => !row.getIsSelected())
+                .map((row) => row.original),
+            );
+            table.resetRowSelection();
+          }}
+          duplicate={() => add(selected[0].original)}
+          discard={() => {
+            discard();
+            table.resetRowSelection();
+          }}
+        />
         {firstError && (
           <p role="alert" className="px-4 pb-3 text-xs text-destructive">
             {firstError}
           </p>
         )}
-        <SortableSections ids={rows.map((row) => row.id)} move={move}>
-          <Table
-            aria-label="Wellbore sections"
-            className="min-w-[955px] table-fixed border-separate border-spacing-0 text-[13px]"
-          >
+        <SortableRows ids={rows.map((row) => row.id)} move={move}>
+          <Table aria-label="Wellbore sections" className={gridStyles.table}>
             <colgroup>
               <col className="w-12" />
               <col className="w-9" />
               <col className="w-48" />
               <col span={9} />
             </colgroup>
-            <TableHeader className="sticky top-0 z-10 bg-zinc-50 [&_th]:border-y [&_th]:text-center [&_th]:text-xs [&_th]:font-semibold">
+            <TableHeader className={gridStyles.header}>
               <TableRow>
                 <TableHead rowSpan={2} />
                 <TableHead rowSpan={2} className="px-0">
@@ -212,24 +159,21 @@ export function Sections(props: GridProps) {
                 <TableHead
                   colSpan={6}
                   scope="colgroup"
-                  className="h-9 border-l bg-emerald-50 text-emerald-900"
+                  className={gridStyles.primaryGroup}
                 >
                   Actual geometry
                 </TableHead>
                 <TableHead
                   colSpan={3}
                   scope="colgroup"
-                  className="h-9 border-l bg-sky-50 text-sky-900"
+                  className={gridStyles.secondaryGroup}
                 >
                   Planned geometry
                 </TableHead>
               </TableRow>
               <TableRow>
                 {headers.slice(1).map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className="h-12 border-t-0! border-l px-0"
-                  >
+                  <TableHead key={header.id} className={gridStyles.column}>
                     {flexRender(
                       header.column.columnDef.header,
                       header.getContext(),
@@ -242,7 +186,7 @@ export function Sections(props: GridProps) {
               {table.getRowModel().rows.map((row) => {
                 const { index } = row;
                 return (
-                  <SortableSectionRow
+                  <SortableRow
                     key={row.id}
                     id={row.id}
                     index={index}
@@ -281,26 +225,26 @@ export function Sections(props: GridProps) {
                         }
                       }}
                     />
-                  </SortableSectionRow>
+                  </SortableRow>
                 );
               })}
             </TableBody>
           </Table>
-        </SortableSections>
+        </SortableRows>
         {!rows.length && (
-          <p className="px-5 pt-5 text-sm text-muted-foreground">
+          <p className={gridStyles.empty}>
             Add a section to begin defining the well.
           </p>
         )}
         <Button
           variant="ghost"
           onClick={() => add()}
-          className="h-12 w-full justify-start rounded-none px-4 text-emerald-900 hover:bg-emerald-50"
+          className={gridStyles.add}
         >
           <Plus />
           Add section
         </Button>
-        <footer className="flex flex-wrap justify-between gap-2 border-t bg-zinc-50 px-4 py-3 text-xs text-muted-foreground">
+        <footer className={gridStyles.footer}>
           <span>
             {rows.length} {rows.length === 1 ? "section" : "sections"} ·{" "}
             {selected.length} selected

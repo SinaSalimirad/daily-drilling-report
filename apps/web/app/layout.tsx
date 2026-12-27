@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import "@/styles/globals.css";
 import { AppHeader } from "@/components/layouts/app-header";
 import { QueryProvider } from "@/components/query-provider";
+import { ReportDateProvider } from "@/components/report-date";
 import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
@@ -20,8 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <QueryProvider>
           <Toaster />
-          <AppHeader />
-          <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+          <ReportDateProvider>
+            <AppHeader />
+            <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+          </ReportDateProvider>
         </QueryProvider>
       </body>
     </html>

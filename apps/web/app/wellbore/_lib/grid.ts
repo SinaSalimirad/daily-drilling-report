@@ -1,11 +1,15 @@
-import type { Column, Section } from "../_types/grid";
 export function label(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 }
 
-export function pasteRows(
-  rows: Section[],
-  columns: Column[],
+export function pasteRows<T extends object>(
+  rows: T[],
+  columns: {
+    id: keyof T;
+    label: string;
+    disabled?: (row: T) => boolean;
+    options?: readonly string[];
+  }[],
   start: number,
   left: number,
   text: string,

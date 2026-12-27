@@ -10,7 +10,8 @@ import {
   Sheet,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useReportDate } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -24,12 +25,8 @@ import { ReportRibbon } from "./report-ribbon";
 import { WellSelector } from "./well-selector";
 
 export function AppHeader() {
-  const [date, setDate] = useState<Date | undefined>();
+  const [date, setDate] = useReportDate();
   const [calendarOpen, setCalendarOpen] = useState(false);
-
-  useEffect(() => {
-    setDate(new Date());
-  }, []);
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-zinc-200 bg-[#1b6348]">

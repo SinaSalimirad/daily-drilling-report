@@ -25,6 +25,7 @@
       "dependencies": {
         "@animate-ui/react": "^2.5.2",
         "@base-ui/react": "^1.10.0",
+        "@daily-drilling-report/calc": "workspace:*",
         "@daily-drilling-report/validations": "workspace:*",
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/modifiers": "^9.0.0",

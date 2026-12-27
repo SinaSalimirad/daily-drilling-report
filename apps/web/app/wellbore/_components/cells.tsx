@@ -1,12 +1,6 @@
+import { GridSelect } from "@/components/grid-select";
+import { gridStyles } from "@/components/grid-styles";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { label } from "../_lib/grid";
@@ -29,8 +23,8 @@ export function Cells({ row, errors, change, paste, endEdit }: CellsProps) {
       <TableCell
         key={cell.id}
         className={cn(
-          "border-l p-0 text-center",
-          col >= 7 && "bg-sky-50/40",
+          gridStyles.cell,
+          col >= 7 && gridStyles.secondaryCell,
           error && "bg-red-50",
         )}
         onPaste={(e) => {
@@ -44,29 +38,14 @@ export function Cells({ row, errors, change, paste, endEdit }: CellsProps) {
         {disabled?.(row.original) ? (
           <span className="text-muted-foreground">—</span>
         ) : options ? (
-          <Select
+          <GridSelect
+            id={fieldId}
+            name={name}
+            options={options}
             value={value}
-            onValueChange={(v) => {
-              if (v) change(id, v);
-            }}
-          >
-            <SelectTrigger
-              id={fieldId}
-              aria-label={name}
-              className="w-full rounded-none border-0 shadow-none focus-visible:ring-inset data-[size=default]:h-11"
-            >
-              <SelectValue>{label(value)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              <SelectGroup>
-                {options.map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {label(v)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            label={label}
+            onChange={(next) => change(id, next)}
+          />
         ) : (
           <Input
             id={fieldId}
@@ -75,7 +54,7 @@ export function Cells({ row, errors, change, paste, endEdit }: CellsProps) {
             title={error}
             placeholder="—"
             inputMode={id === "grade" ? "text" : "decimal"}
-            className="h-11 rounded-none border-0 px-1 text-center tabular-nums shadow-none focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-inset aria-invalid:ring-2 aria-invalid:ring-inset md:text-[13px]"
+            className={gridStyles.input}
             value={value}
             onFocus={(e) => e.target.select()}
             onBlur={endEdit}
