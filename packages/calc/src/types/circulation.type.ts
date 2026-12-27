@@ -46,3 +46,11 @@ export type FrictionInput = {
   reynoldsNumber: Input;
   flowBehaviorIndex: Input;
 };
+
+export type PressureLossInput = {
+  frictionFactor: Input;
+  mudWeightPpg: Input;
+  velocityFtMin: Input;
+  hydraulicDiameterIn: Input;
+  lengthFt: Input;
+};
