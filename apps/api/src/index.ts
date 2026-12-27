@@ -1,4 +1,5 @@
 import { app } from "./app";
+import { env } from "./config/env.config";
 
-app.listen(Number(process.env.API_PORT ?? 3001));
-console.log(`API listening on ${app.server?.url}`);
+app.listen(env.PORT);
+console.log(`🦊 Server is running on ${app.server?.url}`);
