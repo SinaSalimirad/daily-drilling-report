@@ -1,4 +1,5 @@
 import type { WellboreRecord } from "@daily-drilling-report/validations";
+import type { Row } from "@tanstack/react-table";
 export type Section = {
   id: string;
   section_type: WellboreRecord["section_type"];
@@ -28,8 +29,7 @@ export type GeometryProps = {
   choose: (id: string) => void;
 };
 export type CellsProps = {
-  row: Section;
-  index: number;
+  row: Row<Section>;
   errors: Map<string, string>;
   change: (key: Column["id"], value: string, group?: boolean) => void;
   paste: (col: number, text: string) => void;

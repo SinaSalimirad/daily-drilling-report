@@ -1,12 +1,11 @@
+import { arrayMove } from "@dnd-kit/sortable";
 import {
-  Copy,
-  GripVertical,
-  Plus,
-  Redo2,
-  Save,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+  type ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import { Copy, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,8 +25,26 @@ import { columns, toRow } from "../_lib/model";
 import type { GridProps, Section } from "../_types/grid";
 import { Cells, focusCell } from "./cells";
 import { Geometry } from "./geometry";
+import { SortableSectionRow, SortableSections } from "./sortable-sections";
+
+const tableColumns: ColumnDef<Section, string>[] = columns.map(
+  ({ id, label, unit }) => ({
+    accessorKey: id,
+    header: () => (
+      <>
+        {label}
+        {unit && (
+          <span className="block text-[11px] font-normal text-muted-foreground">
+            {unit}
+          </span>
+        )}
+      </>
+    ),
+  }),
+);
 
 export function Sections(props: GridProps) {
+  "use no memo"; // TanStack Table exposes a stable instance with mutable state.
   const {
     rows,
     errors,
@@ -42,23 +59,25 @@ export function Sections(props: GridProps) {
     save,
     endEdit,
   } = useEditor(props);
-  const [checked, setChecked] = useState<string[]>([]);
   const [active, setActive] = useState("");
-  const selected = rows.filter((row) => checked.includes(row.id));
-  const all = !!rows.length && selected.length === rows.length;
+  const table = useReactTable({
+    data: rows,
+    columns: tableColumns,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+  });
+  const selected = table.getSelectedRowModel().rows;
+  const headers = table.getFlatHeaders();
   function add(source?: Section) {
     const row = source ? { ...source, id: crypto.randomUUID() } : toRow();
     commit([...rows, row]);
-    setChecked([]);
+    table.resetRowSelection();
     setActive(row.id);
     requestAnimationFrame(() => focusCell(rows.length));
   }
   function move(from: number, to: number) {
     if (!rows[from] || !rows[to] || from === to) return;
-    const next = rows.slice();
-    next.splice(from, 1);
-    next.splice(to, 0, rows[from]);
-    commit(next);
+    commit(arrayMove(rows, from, to));
   }
   const firstError = rows
     .flatMap((row, i) =>
@@ -99,15 +118,20 @@ export function Sections(props: GridProps) {
                   Trash2,
                   !selected.length,
                   () => {
-                    commit(rows.filter((r) => !checked.includes(r.id)));
-                    setChecked([]);
+                    commit(
+                      table
+                        .getRowModel()
+                        .rows.filter((row) => !row.getIsSelected())
+                        .map((row) => row.original),
+                    );
+                    table.resetRowSelection();
                   },
                 ],
                 [
                   "Duplicate selected section",
                   Copy,
                   selected.length !== 1,
-                  () => add(selected[0]),
+                  () => add(selected[0].original),
                 ],
                 ["Undo", Undo2, !canUndo, undo],
                 ["Redo", Redo2, !canRedo, redo],
@@ -135,7 +159,7 @@ export function Sections(props: GridProps) {
               disabled={!dirty && !canRedo}
               onClick={() => {
                 discard();
-                setChecked([]);
+                table.resetRowSelection();
               }}
             >
               Discard
@@ -156,144 +180,113 @@ export function Sections(props: GridProps) {
             {firstError}
           </p>
         )}
-        <Table
-          aria-label="Wellbore sections"
-          className="min-w-[955px] table-fixed border-separate border-spacing-0 text-[13px]"
-        >
-          <colgroup>
-            <col className="w-12" />
-            <col className="w-9" />
-            <col className="w-48" />
-            <col span={9} />
-          </colgroup>
-          <TableHeader className="sticky top-0 z-10 bg-zinc-50 [&_th]:border-y [&_th]:text-center [&_th]:text-xs [&_th]:font-semibold">
-            <TableRow>
-              <TableHead rowSpan={2}>#</TableHead>
-              <TableHead rowSpan={2} className="px-0">
-                <Checkbox
-                  aria-label="Select all"
-                  disabled={!rows.length}
-                  checked={all}
-                  indeterminate={!!selected.length && !all}
-                  onCheckedChange={(v) =>
-                    setChecked(v ? rows.map((r) => r.id) : [])
-                  }
-                />
-              </TableHead>
-              <TableHead rowSpan={2} className="text-left!">
-                Section type
-              </TableHead>
-              <TableHead
-                colSpan={6}
-                scope="colgroup"
-                className="h-9 border-l bg-emerald-50 text-emerald-900"
-              >
-                Actual geometry
-              </TableHead>
-              <TableHead
-                colSpan={3}
-                scope="colgroup"
-                className="h-9 border-l bg-sky-50 text-sky-900"
-              >
-                Planned geometry
-              </TableHead>
-            </TableRow>
-            <TableRow>
-              {columns.slice(1).map((c) => (
-                <TableHead
-                  key={c.id}
-                  className="h-12 border-t-0! border-l px-0"
-                >
-                  {c.label}
-                  <span className="block text-[11px] font-normal text-muted-foreground">
-                    {c.unit}
-                  </span>
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row, index) => (
-              <TableRow
-                key={row.id}
-                data-state={checked.includes(row.id) ? "selected" : undefined}
-                onFocus={() => setActive(row.id)}
-                onPointerDown={() => setActive(row.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  move(
-                    rows.findIndex(
-                      (r) =>
-                        r.id ===
-                        e.dataTransfer.getData("application/x-section"),
-                    ),
-                    index,
-                  );
-                }}
-                className="data-[state=selected]:bg-emerald-50 [&>td]:border-b"
-              >
-                <TableCell className="p-0">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    draggable
-                    aria-label={`Move section ${index + 1}`}
-                    title="Drag or use ↑ and ↓"
-                    className="w-full cursor-grab gap-0 text-xs text-muted-foreground"
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData("application/x-section", row.id)
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                        e.preventDefault();
-                        move(index, index + (e.key === "ArrowUp" ? -1 : 1));
-                      }
-                    }}
-                  >
-                    <GripVertical />
-                    {index + 1}
-                  </Button>
-                </TableCell>
-                <TableCell className="px-0 text-center">
+        <SortableSections ids={rows.map((row) => row.id)} move={move}>
+          <Table
+            aria-label="Wellbore sections"
+            className="min-w-[955px] table-fixed border-separate border-spacing-0 text-[13px]"
+          >
+            <colgroup>
+              <col className="w-12" />
+              <col className="w-9" />
+              <col className="w-48" />
+              <col span={9} />
+            </colgroup>
+            <TableHeader className="sticky top-0 z-10 bg-zinc-50 [&_th]:border-y [&_th]:text-center [&_th]:text-xs [&_th]:font-semibold">
+              <TableRow>
+                <TableHead rowSpan={2} />
+                <TableHead rowSpan={2} className="px-0">
                   <Checkbox
-                    aria-label={`Select row ${index + 1}`}
-                    checked={checked.includes(row.id)}
-                    onCheckedChange={(v) =>
-                      setChecked(
-                        v
-                          ? [...checked, row.id]
-                          : checked.filter((id) => id !== row.id),
-                      )
-                    }
+                    aria-label="Select all"
+                    disabled={!rows.length}
+                    checked={table.getIsAllRowsSelected()}
+                    indeterminate={table.getIsSomeRowsSelected()}
+                    onCheckedChange={(v) => table.toggleAllRowsSelected(v)}
                   />
-                </TableCell>
-                <Cells
-                  row={row}
-                  index={index}
-                  errors={errors}
-                  endEdit={endEdit}
-                  change={(key, value, group) =>
-                    commit(
-                      rows.map((r) => (r === row ? { ...r, [key]: value } : r)),
-                      group ? row.id + key : "",
-                    )
-                  }
-                  paste={(col, text) => {
-                    try {
-                      commit(pasteRows(rows, columns, index, col, text));
-                    } catch (e) {
-                      toast.add({
-                        type: "error",
-                        title: e instanceof Error ? e.message : "Paste failed",
-                      });
-                    }
-                  }}
-                />
+                </TableHead>
+                <TableHead rowSpan={2} className="text-left!">
+                  {flexRender(
+                    headers[0].column.columnDef.header,
+                    headers[0].getContext(),
+                  )}
+                </TableHead>
+                <TableHead
+                  colSpan={6}
+                  scope="colgroup"
+                  className="h-9 border-l bg-emerald-50 text-emerald-900"
+                >
+                  Actual geometry
+                </TableHead>
+                <TableHead
+                  colSpan={3}
+                  scope="colgroup"
+                  className="h-9 border-l bg-sky-50 text-sky-900"
+                >
+                  Planned geometry
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+              <TableRow>
+                {headers.slice(1).map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="h-12 border-t-0! border-l px-0"
+                  >
+                    {flexRender(
+                      header.column.columnDef.header,
+                      header.getContext(),
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows.map((row) => {
+                const { index } = row;
+                return (
+                  <SortableSectionRow
+                    key={row.id}
+                    id={row.id}
+                    index={index}
+                    selected={row.getIsSelected()}
+                    activate={setActive}
+                    move={move}
+                  >
+                    <TableCell className="px-0 text-center">
+                      <Checkbox
+                        aria-label={`Select row ${index + 1}`}
+                        checked={row.getIsSelected()}
+                        onCheckedChange={(v) => row.toggleSelected(v)}
+                      />
+                    </TableCell>
+                    <Cells
+                      row={row}
+                      errors={errors}
+                      endEdit={endEdit}
+                      change={(key, value, group) =>
+                        commit(
+                          rows.map((r) =>
+                            r === row.original ? { ...r, [key]: value } : r,
+                          ),
+                          group ? row.id + key : "",
+                        )
+                      }
+                      paste={(col, text) => {
+                        try {
+                          commit(pasteRows(rows, columns, index, col, text));
+                        } catch (e) {
+                          toast.add({
+                            type: "error",
+                            title:
+                              e instanceof Error ? e.message : "Paste failed",
+                          });
+                        }
+                      }}
+                    />
+                  </SortableSectionRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </SortableSections>
         {!rows.length && (
           <p className="px-5 pt-5 text-sm text-muted-foreground">
             Add a section to begin defining the well.

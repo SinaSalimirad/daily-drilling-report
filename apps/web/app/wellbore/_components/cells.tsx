@@ -17,21 +17,17 @@ export function focusCell(row: number, col = 0) {
   const target = document.getElementById(`section-${row}-${col}`);
   target?.focus();
 }
-export function Cells({
-  row,
-  index,
-  errors,
-  change,
-  paste,
-  endEdit,
-}: CellsProps) {
-  return columns.map(({ id, label: title, disabled, options }, col) => {
+export function Cells({ row, errors, change, paste, endEdit }: CellsProps) {
+  const { index } = row;
+  return row.getVisibleCells().map((cell, col) => {
+    const { id, label: title, disabled, options } = columns[col];
+    const value = cell.getValue<string>();
     const name = `${title}, row ${index + 1}`;
     const error = errors.get(row.id + id);
     const fieldId = `section-${index}-${col}`;
     return (
       <TableCell
-        key={id}
+        key={cell.id}
         className={cn(
           "border-l p-0 text-center",
           col >= 7 && "bg-sky-50/40",
@@ -45,11 +41,11 @@ export function Cells({
           }
         }}
       >
-        {disabled?.(row) ? (
+        {disabled?.(row.original) ? (
           <span className="text-muted-foreground">—</span>
         ) : options ? (
           <Select
-            value={row.section_type}
+            value={value}
             onValueChange={(v) => {
               if (v) change(id, v);
             }}
@@ -59,7 +55,7 @@ export function Cells({
               aria-label={name}
               className="w-full rounded-none border-0 shadow-none focus-visible:ring-inset data-[size=default]:h-11"
             >
-              <SelectValue>{label(row.section_type)}</SelectValue>
+              <SelectValue>{label(value)}</SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
               <SelectGroup>
@@ -80,7 +76,7 @@ export function Cells({
             placeholder="—"
             inputMode={id === "grade" ? "text" : "decimal"}
             className="h-11 rounded-none border-0 px-1 text-center tabular-nums shadow-none focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-inset aria-invalid:ring-2 aria-invalid:ring-inset md:text-[13px]"
-            value={row[id]}
+            value={value}
             onFocus={(e) => e.target.select()}
             onBlur={endEdit}
             onChange={(e) => change(id, e.target.value, true)}

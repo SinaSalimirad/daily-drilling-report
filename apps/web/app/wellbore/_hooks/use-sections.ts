@@ -1,9 +1,11 @@
 import {
+  type WellboreGrid,
   type WellboreRecord,
   wellboreResponseSchema,
 } from "@daily-drilling-report/validations";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { history } from "../_lib/grid";
 import { prepare, toRow } from "../_lib/model";
@@ -26,28 +28,52 @@ export function useSections(wellId: string) {
 }
 export function useEditor({ wellId, initial }: GridProps) {
   const client = useQueryClient();
-  const draftKey = ["wellbore-draft", wellId];
-  const [draft, setDraft] = useState(() =>
-    client.getQueryData<Draft>(draftKey),
+  const draftKey = useMemo(() => ["wellbore-draft", wellId], [wellId]);
+  const defaultValues = useMemo(
+    () =>
+      client.getQueryData<Draft>(draftKey) ?? {
+        baseline: initial,
+        rows: initial.map(toRow),
+      },
+    [client, draftKey, initial],
   );
-  const baseline = draft?.baseline ?? initial;
-  const rows = draft?.rows ?? initial.map(toRow);
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: ({ value }) => {
+        const { errors } = prepare(wellId, value.baseline, value.rows);
+        return errors.size
+          ? "Correct the invalid sections before saving."
+          : undefined;
+      },
+    },
+    onSubmit: async ({ value }) => {
+      const { payload } = prepare(wellId, value.baseline, value.rows);
+      await save.mutateAsync(payload);
+    },
+  });
+  const { baseline, rows } = useStore(form.store, (state) => state.values);
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
   const [stack] = useState(() => history<Section[]>());
   const editing = useRef("");
-  const { errors, payload } = prepare(wellId, baseline, rows);
-  const dirty =
-    !!draft && JSON.stringify(rows) !== JSON.stringify(baseline.map(toRow));
+  const { errors } = useMemo(
+    () => prepare(wellId, baseline, rows),
+    [wellId, baseline, rows],
+  );
+  const dirty = JSON.stringify(rows) !== JSON.stringify(baseline.map(toRow));
   function commit(next: Section[], cell = "", record = true) {
     if (record && (!cell || editing.current !== cell)) stack.record(rows);
     editing.current = cell;
-    const value = { baseline, rows: next };
-    client.setQueryData(draftKey, value);
-    setDraft(value);
+    form.setFieldValue("rows", next);
+    client.setQueryData(draftKey, form.state.values);
   }
-  function reset() {
+  function reset(records: WellboreRecord[]) {
     stack.clear();
     editing.current = "";
-    setDraft(undefined);
+    form.reset(
+      { baseline: records, rows: records.map(toRow) },
+      { keepDefaultValues: true },
+    );
     client.removeQueries({ queryKey: draftKey });
   }
   function undo() {
@@ -58,7 +84,7 @@ export function useEditor({ wellId, initial }: GridProps) {
   }
   const save = useMutation({
     mutationKey: ["save-sections", wellId],
-    mutationFn: async () => {
+    mutationFn: async (payload: WellboreGrid) => {
       const response = await fetch("/api/wellbores", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -76,7 +102,7 @@ export function useEditor({ wellId, initial }: GridProps) {
     onSuccess: async (saved: WellboreRecord[]) => {
       await client.cancelQueries({ queryKey: key(wellId) });
       client.setQueryData(key(wellId), saved);
-      reset();
+      reset(saved);
       toast.add({ type: "success", title: "Wellbore sections saved" });
     },
   });
@@ -102,12 +128,15 @@ export function useEditor({ wellId, initial }: GridProps) {
       editing.current = "";
     },
     discard: () => {
-      reset();
+      reset(initial);
       void client.invalidateQueries({ queryKey: key(wellId) });
     },
-    busy: save.isPending,
+    busy: submitting || save.isPending,
     save: () => {
-      if (dirty && !errors.size && !save.isPending) save.mutate();
+      if (dirty && !form.state.isSubmitting)
+        void form.handleSubmit().catch(() => {
+          // The mutation reports server errors through the toast.
+        });
     },
   };
 }
