@@ -49,3 +49,7 @@ export function ordered<T extends Ordered>(rows: readonly T[]) {
 export function round4(value: number) {
   return Number(value.toFixed(4));
 }
+
+export function positive(value: Input): value is number {
+  return value != null && Number.isFinite(value) && value > 0;
+}

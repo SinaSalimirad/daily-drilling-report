@@ -4,11 +4,7 @@ import type {
   PipeViscosityInput,
   Value,
 } from "../types";
-import { round4 } from "./shared";
-
-function positive(value: Input): value is number {
-  return value != null && Number.isFinite(value) && value > 0;
-}
+import { positive, round4 } from "./shared";
 
 // DMR X411/X429 use ft/min and inches. The shear-rate factors are
 // 8 × 12/60 for pipe and 12 × 12/60 for annulus. 1 poise = 100 cP.

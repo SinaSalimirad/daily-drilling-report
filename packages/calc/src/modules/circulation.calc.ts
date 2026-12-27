@@ -14,9 +14,10 @@ import type {
   Value,
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
+import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
 import { finite, magnitude, round4, sum } from "./shared";
-import { units } from "./units";
+import { ppg, units } from "./units";
 import {
   calculateAnnularEffectiveViscosity,
   calculatePipeEffectiveViscosity,
@@ -110,9 +111,28 @@ function intersect(
   bore: BoreInterval[],
   string: InsertedString,
   q: Value,
+  mudWeightPpg: Value,
   rheology: ReturnType<typeof calculatePowerLawRheology> | null,
   diagnostics: string[],
 ) {
+  function flowProperties(
+    speed: ReturnType<typeof velocity>,
+    diameterIn: Value,
+    effectiveViscosityCp: Value,
+    flowBehaviorIndex: Value | undefined,
+  ) {
+    return {
+      ...speed,
+      effectiveViscosityCp,
+      ...calculateReynolds({
+        mudWeightPpg,
+        velocityFtMin: speed.ftMin,
+        hydraulicDiameterIn: diameterIn,
+        effectiveViscosityCp,
+        flowBehaviorIndex,
+      }),
+    };
+  }
   const intervals = [];
   for (const b of bore) {
     for (const p of string.parts) {
@@ -132,9 +152,10 @@ function intersect(
       const capacityBblFt = square / VOLUME_FACTOR;
       const volumeBbl = finite(capacityBblFt * lengthFt);
       const annular = velocity(square, q);
+      const id = p.idIn;
       const internal =
-        p.idIn !== null && p.idIn > 0
-          ? velocity(p.idIn ** 2, string.passage === "open" ? q : null)
+        id !== null && id > 0
+          ? velocity(id ** 2, string.passage === "open" ? q : null)
           : null;
       intervals.push({
         topFt,
@@ -145,25 +166,31 @@ function intersect(
         radialClearanceIn: gap / 2,
         capacityBblFt,
         volumeBbl,
-        annular: {
-          ...annular,
-          effectiveViscosityCp: calculateAnnularEffectiveViscosity({
+        annular: flowProperties(
+          annular,
+          gap,
+          calculateAnnularEffectiveViscosity({
             na: rheology?.na,
             ka: rheology?.ka,
             velocityFtMin: annular.ftMin,
             boreDiameterIn: b.diameterIn,
             odIn: p.odIn,
           }),
-        },
-        internal: internal && {
-          ...internal,
-          effectiveViscosityCp: calculatePipeEffectiveViscosity({
-            np: rheology?.np,
-            kp: rheology?.kp,
-            velocityFtMin: internal.ftMin,
-            idIn: p.idIn,
-          }),
-        },
+          rheology?.na,
+        ),
+        internal: internal
+          ? flowProperties(
+              internal,
+              id,
+              calculatePipeEffectiveViscosity({
+                np: rheology?.np,
+                kp: rheology?.kp,
+                velocityFtMin: internal.ftMin,
+                idIn: id,
+              }),
+              rheology?.np,
+            )
+          : null,
         returnMinutes: travel(volumeBbl, q),
       });
     }
@@ -190,10 +217,26 @@ export function calculateHydraulics(input: HydraulicsInput) {
     ? calculatePowerLawRheology(input.rheology)
     : null;
   if (rheology) diagnostics.push(...rheology.diagnostics);
+  let mudWeightPpg: Value = null;
+  if (rheology || input.mudWeight != null || input.densityUnit != null) {
+    const weight = magnitude(input.mudWeight, "mud_weight", diagnostics, true);
+    if (input.densityUnit == null) diagnostics.push("missing:density_unit");
+    else if (weight !== null) {
+      mudWeightPpg = ppg(weight, input.densityUnit);
+      if (mudWeightPpg === null) diagnostics.push("invalid:density_unit");
+    }
+  }
   const string = assembly.inserted;
   const intervals =
     bore.toBit && string
-      ? intersect(bore.toBit.intervals, string, q, rheology, diagnostics)
+      ? intersect(
+          bore.toBit.intervals,
+          string,
+          q,
+          mudWeightPpg,
+          rheology,
+          diagnostics,
+        )
       : null;
   const annularBbl = intervals ? sum(intervals.map((i) => i.volumeBbl)) : null;
   const passage: Passage =

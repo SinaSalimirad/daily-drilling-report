@@ -1,6 +1,7 @@
 import type { AssemblyInput, InsertedPart } from "./assembly.type";
 import type { PowerLawRheologyInput } from "./mud.type";
 import type { Input } from "./shared.type";
+import type { DensityUnit } from "./units.type";
 import type { BoreInput } from "./wellbore.type";
 
 type Speed = { id: string; spm: Input; routed: boolean | null };
@@ -20,10 +21,22 @@ export type HydraulicsInput = Flow &
   Omit<AssemblyInput, "diameterUnit"> & {
     toolDiameterUnit: AssemblyInput["diameterUnit"];
     rheology?: PowerLawRheologyInput | null;
+    mudWeight?: Input;
+    densityUnit?: DensityUnit;
   };
 
 export type CirculationInput = Flow & {
   internalBbl: Input;
   annularBbl: Input;
   passage: Passage;
+};
+
+export type FlowRegime = "laminar" | "transitional" | "turbulent";
+
+export type ReynoldsInput = {
+  mudWeightPpg: Input;
+  velocityFtMin: Input;
+  hydraulicDiameterIn: Input;
+  effectiveViscosityCp: Input;
+  flowBehaviorIndex: Input;
 };
