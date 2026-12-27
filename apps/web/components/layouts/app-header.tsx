@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Settings2,
-  Sheet,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -36,7 +35,6 @@ export function AppHeader() {
             href="/"
             className="mr-auto flex items-center gap-2 text-sm font-semibold tracking-tight md:text-base"
           >
-            <Sheet className="size-5 text-white" aria-hidden="true" />
             Daily Drilling Report
           </Link>
           <div className="flex min-w-0 items-center gap-1 max-md:order-last max-md:w-full max-md:justify-end sm:gap-2">

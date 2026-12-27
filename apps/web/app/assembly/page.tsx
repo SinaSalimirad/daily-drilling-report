@@ -479,9 +479,7 @@ function Editor(scope: Scope) {
             <footer className={gridStyles.footer}>
               <span>
                 {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
-                {checked.size} selected ·{" "}
-                <span className="text-destructive">*</span> Required · Blank ID
-                means unknown. Zero indicates a blocked passage.
+                {checked.size} selected
               </span>
               {tools.length > 0 && result.topFt !== null && (
                 <span>
