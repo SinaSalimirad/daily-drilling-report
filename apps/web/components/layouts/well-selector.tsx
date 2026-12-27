@@ -1,6 +1,6 @@
 "use client";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -10,21 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useWells } from "@/hooks/use-wells";
-
-const storageKey = "dmr.activeWellId";
+import { useActiveWell } from "@/hooks/use-active-well";
 
 export function WellSelector() {
-  const { data: wells, isError, refetch } = useWells();
-  const [selected, setSelected] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      setSelected(localStorage.getItem(storageKey));
-    } catch {
-      // Storage may be disabled in a private window.
-    }
-  }, []);
-
+  const { data: wells, well, select, isError, refetch } = useActiveWell();
   if (!wells && isError) {
     return (
       <Button
@@ -42,19 +31,7 @@ export function WellSelector() {
   const options =
     wells?.map((well) => ({ value: well.id, label: well.name })) ?? [];
   return (
-    <Select
-      items={options}
-      value={wells?.some((well) => well.id === selected) ? selected : null}
-      onValueChange={(id) => {
-        setSelected(id);
-        try {
-          if (id) localStorage.setItem(storageKey, id);
-          else localStorage.removeItem(storageKey);
-        } catch {
-          // Keep the in-memory selection for this visit.
-        }
-      }}
-    >
+    <Select items={options} value={well?.id ?? null} onValueChange={select}>
       <SelectTrigger
         aria-label="Active well"
         disabled={!wells?.length}

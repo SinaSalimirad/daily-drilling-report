@@ -1,0 +1,1 @@
+ALTER TABLE "wellbore" ADD COLUMN "top_md" numeric(10, 4);

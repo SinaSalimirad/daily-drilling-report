@@ -21,6 +21,8 @@ export const wellbore = pgTable(
     sort_order: integer().notNull(),
     section_type: sectionType().notNull(),
 
+    top_md: numeric({ precision: 10, scale: 4, mode: "number" }),
+
     bottom_md: numeric({
       precision: 10,
       scale: 4,

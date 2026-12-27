@@ -5,7 +5,7 @@ import { reportModules } from "@/components/layouts/report-modules";
 
 export function generateStaticParams() {
   return reportModules
-    .filter(({ slug }) => slug !== "wells")
+    .filter(({ slug }) => slug !== "wells" && slug !== "wellbore")
     .map(({ slug }) => ({ module: slug }));
 }
 
