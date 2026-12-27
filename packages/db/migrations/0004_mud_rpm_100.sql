@@ -1,0 +1,2 @@
+ALTER TABLE "mud_property" ADD COLUMN "rpm_100" numeric(5, 2);--> statement-breakpoint
+ALTER TABLE "mud_property" ADD CONSTRAINT "mud_property_rpm_100_nonnegative" CHECK ("mud_property"."rpm_100" >= 0);

@@ -29,6 +29,7 @@ export const createMudPropertySchema = z.strictObject({
 
   rpm_600: reading.nullish(),
   rpm_300: reading.nullish(),
+  rpm_100: reading.nullish(),
   rpm_6: reading.nullish(),
   rpm_3: reading.nullish(),
   gel_10_sec: reading.nullish(),

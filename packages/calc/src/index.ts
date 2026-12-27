@@ -10,6 +10,7 @@ export * from "./modules/mud.calc";
 export * from "./modules/pit.calc";
 export * from "./modules/pump.calc";
 export * from "./modules/report.calc";
+export * from "./modules/rheology.calc";
 export * from "./modules/units";
 export * from "./modules/wellbore.calc";
 export type * from "./types";

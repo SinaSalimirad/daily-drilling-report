@@ -48,6 +48,7 @@ export const mudProperty = pgTable(
 
     rpm_600: measurement(5, 2),
     rpm_300: measurement(5, 2),
+    rpm_100: measurement(5, 2),
     rpm_6: measurement(5, 2),
     rpm_3: measurement(5, 2),
     gel_10_sec: measurement(5, 2),
@@ -83,6 +84,7 @@ export const mudProperty = pgTable(
       table.funnel_vis,
       table.rpm_600,
       table.rpm_300,
+      table.rpm_100,
       table.rpm_6,
       table.rpm_3,
       table.gel_10_sec,
