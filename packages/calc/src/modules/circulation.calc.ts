@@ -15,6 +15,7 @@ import type {
   Value,
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
+import { calculateBitHydraulics } from "./bit.calc";
 import { calculateFanningFrictionFactor } from "./friction.calc";
 import { intervalPressure, pressureTotals } from "./pressure-loss.internal";
 import { calculateReynolds } from "./reynolds.calc";
@@ -241,7 +242,12 @@ export function calculateHydraulics(input: HydraulicsInput) {
     : null;
   if (rheology) diagnostics.push(...rheology.diagnostics);
   let mudWeightPpg: Value = null;
-  if (rheology || input.mudWeight != null || input.densityUnit != null) {
+  if (
+    input.bit ||
+    rheology ||
+    input.mudWeight != null ||
+    input.densityUnit != null
+  ) {
     const weight = magnitude(input.mudWeight, "mud_weight", diagnostics, true);
     if (input.densityUnit == null) diagnostics.push("missing:density_unit");
     else if (weight !== null) {
@@ -275,6 +281,14 @@ export function calculateHydraulics(input: HydraulicsInput) {
       : string?.passage === "open" && intervals
         ? "open"
         : "unknown";
+  const bit = input.bit
+    ? calculateBitHydraulics({
+        ...input.bit,
+        flowGpm: passage === "blocked" ? null : q,
+        mudWeightPpg,
+      })
+    : null;
+  if (bit) diagnostics.push(...bit.diagnostics.map((d) => `bit:${d}`));
   const circulation = calculateCirculation({
     ...input,
     passage,
@@ -285,6 +299,7 @@ export function calculateHydraulics(input: HydraulicsInput) {
     bore,
     assembly,
     rheology,
+    bit,
     intervals,
     pressureLoss,
     annularBbl,
