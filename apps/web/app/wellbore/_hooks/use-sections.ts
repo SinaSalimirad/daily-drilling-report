@@ -7,6 +7,7 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
 import { history } from "../_lib/grid";
 import { prepare, toRow } from "../_lib/model";
 import type { Draft, GridProps, Section } from "../_types/grid";
@@ -18,11 +19,12 @@ export function useSections(wellId: string) {
     enabled: !!wellId,
     retry: 1,
     queryFn: async ({ signal }) => {
-      const response = await fetch(`/api/wellbores?well_id=${wellId}`, {
-        signal,
+      const { data, error } = await api.wellbores.get({
+        query: { well_id: wellId },
+        fetch: { signal },
       });
-      if (!response.ok) throw Error("Could not load sections.");
-      return wellboreResponseSchema.array().parse(await response.json());
+      if (error) throw Error("Could not load sections.");
+      return wellboreResponseSchema.array().parse(data);
     },
   });
 }
@@ -85,18 +87,14 @@ export function useEditor({ wellId, initial }: GridProps) {
   const save = useMutation({
     mutationKey: ["save-sections", wellId],
     mutationFn: async (payload: WellboreGrid) => {
-      const response = await fetch("/api/wellbores", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok)
+      const { data, error, status } = await api.wellbores.put(payload);
+      if (error)
         throw Error(
-          response.status === 409
+          status === 409
             ? "Another edit was saved. Discard your draft to reload."
             : "Could not save sections. Please retry.",
         );
-      return wellboreResponseSchema.array().parse(await response.json());
+      return wellboreResponseSchema.array().parse(data);
     },
     onError: (e) => toast.add({ type: "error", title: e.message }),
     onSuccess: async (saved: WellboreRecord[]) => {

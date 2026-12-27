@@ -1,7 +1,4 @@
-import type { CreateWell } from "@daily-drilling-report/validations";
+import type { Treaty } from "@elysiajs/eden";
+import type { api } from "@/lib/api";
 
-export type Well = CreateWell & {
-  id: string;
-  created_at: string;
-  updated_at: string;
-};
+export type Well = Treaty.Data<typeof api.wells.get>[number];

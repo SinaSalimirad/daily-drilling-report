@@ -12,3 +12,5 @@ export const app = new Elysia()
   .use(wellRoutes)
   .use(assemblyRoutes)
   .use(wellboreRoutes);
+
+export type App = typeof app;

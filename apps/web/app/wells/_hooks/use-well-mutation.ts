@@ -1,34 +1,30 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { wellsKey } from "@/hooks/use-wells";
+import { api } from "@/lib/api";
 import type { Well } from "@/types/well.type";
 import type { WellChange } from "../_types/well";
 
 class MissingWellError extends Error {}
 
 async function changeWell(change: WellChange): Promise<Well> {
-  const deleting = change.action === "delete";
-  const id = deleting
-    ? change.well.id
-    : change.action === "update"
-      ? change.id
-      : null;
-  const response = await fetch(
-    id ? `/api/wells/${id}` : "/api/wells",
-    deleting
-      ? { method: "DELETE" }
-      : {
-          method: id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(change.input),
-        },
-  );
-  if (response.status === 404)
-    throw new MissingWellError("This well no longer exists.");
-  if (response.status === 409 && deleting)
-    throw new Error("This well has related records and cannot be deleted.");
-  if (!response.ok) throw new Error("Please try again.");
-  return deleting ? change.well : response.json();
+  if (change.action === "delete") {
+    const { error, status } = await api.wells({ id: change.well.id }).delete();
+    if (status === 404)
+      throw new MissingWellError("This well no longer exists.");
+    if (status === 409)
+      throw new Error("This well has related records and cannot be deleted.");
+    if (error) throw new Error("Please try again.");
+    return change.well;
+  }
+
+  const { data, error, status } =
+    change.action === "update"
+      ? await api.wells({ id: change.id }).patch(change.input)
+      : await api.wells.post(change.input);
+  if (status === 404) throw new MissingWellError("This well no longer exists.");
+  if (error) throw new Error("Please try again.");
+  return data;
 }
 
 export function useWellMutation() {

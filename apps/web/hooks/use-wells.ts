@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import type { Well } from "@/types/well.type";
 
 export const wellsKey = ["wells"] as const;
@@ -10,9 +11,9 @@ export function useWells() {
     staleTime: 30_000,
     retry: 1,
     queryFn: async ({ signal }): Promise<Well[]> => {
-      const response = await fetch("/api/wells", { signal });
-      if (!response.ok) throw new Error("Could not load wells.");
-      return response.json();
+      const { data, error } = await api.wells.get({ fetch: { signal } });
+      if (error) throw new Error("Could not load wells.");
+      return data;
     },
   });
 }

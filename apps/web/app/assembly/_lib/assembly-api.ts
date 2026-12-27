@@ -4,6 +4,7 @@ import {
   assemblyGridSchema,
 } from "@daily-drilling-report/validations";
 import { numeric } from "@/app/wellbore/_lib/model";
+import { api } from "@/lib/api";
 import type { Part, Tool } from "@/types/equipment.type";
 
 function dimensions(row: Part) {
@@ -50,12 +51,12 @@ export const assemblyKey = ({ well_id, date }: AssemblyQuery) => [
   date,
 ];
 export async function fetchAssembly(scope: AssemblyQuery, signal: AbortSignal) {
-  const response = await fetch(
-    `/api/assemblies?${new URLSearchParams(scope)}`,
-    { signal },
-  );
-  if (!response.ok) throw Error("Could not load assembly.");
-  return assemblyGridSchema.parse(await response.json());
+  const { data, error } = await api.assemblies.get({
+    query: scope,
+    fetch: { signal },
+  });
+  if (error) throw Error("Could not load assembly.");
+  return assemblyGridSchema.parse(data);
 }
 export class SaveConflict extends Error {}
 export async function saveAssembly({
@@ -79,15 +80,11 @@ export async function saveAssembly({
       : { ...base, mode: "simple", ...dimensions(row) };
   });
   const payload = assemblyGridSchema.parse({ well_id, date, revision, rows });
-  const response = await fetch("/api/assemblies", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (response.status === 409)
+  const { data, error, status } = await api.assemblies.put(payload);
+  if (status === 409)
     throw new SaveConflict(
       "Assembly changed. Discard your draft to load the latest version.",
     );
-  if (!response.ok) throw Error("Could not save assembly. Please retry.");
-  return assemblyGridSchema.parse(await response.json());
+  if (error) throw Error("Could not save assembly. Please retry.");
+  return assemblyGridSchema.parse(data);
 }

@@ -2,6 +2,11 @@
   "name": "@daily-drilling-report/api",
   "private": true,
   "type": "module",
+  "exports": {
+    "./app": {
+      "types": "./src/app.ts"
+    }
+  },
   "scripts": {
     "dev": "bun --env-file=../../.env --env-file=.env --watch src/index.ts",
     "typecheck": "tsc --noEmit"
