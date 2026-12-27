@@ -1,6 +1,7 @@
 import type { AssemblyInput, InsertedPart } from "./assembly.type";
 import type { BitInput } from "./bit.type";
 import type { PowerLawRheologyInput } from "./mud.type";
+import type { EquipmentLosses } from "./pressure-balance.type";
 import type { Input } from "./shared.type";
 import type { DensityUnit } from "./units.type";
 import type { BoreInput } from "./wellbore.type";
@@ -23,6 +24,7 @@ export type HydraulicsInput = Flow &
     toolDiameterUnit: AssemblyInput["diameterUnit"];
     rheology?: PowerLawRheologyInput | null;
     bit?: BitInput | null;
+    equipmentLosses?: EquipmentLosses | null;
     mudWeight?: Input;
     densityUnit?: DensityUnit;
   };

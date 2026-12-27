@@ -44,8 +44,12 @@ export function pressureTotals(intervals: readonly Interval[] | null) {
     ? sum(intervals.map((i) => i.annular.pressureLossPsi))
     : null;
   return {
-    drillStringPsi: rounded(pipe),
-    annularPsi: rounded(annulus),
-    combinedPsi: rounded(sum([pipe, annulus])),
+    pipe,
+    annulus,
+    pressureLoss: {
+      drillStringPsi: rounded(pipe),
+      annularPsi: rounded(annulus),
+      combinedPsi: rounded(sum([pipe, annulus])),
+    },
   };
 }

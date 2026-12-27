@@ -17,6 +17,7 @@ import type {
 import { calculateAssembly } from "./assembly.calc";
 import { calculateBitHydraulics } from "./bit.calc";
 import { calculateFanningFrictionFactor } from "./friction.calc";
+import { calculatePressureBalance } from "./pressure-balance.calc";
 import { intervalPressure, pressureTotals } from "./pressure-loss.internal";
 import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
@@ -222,6 +223,30 @@ function intersect(
   return intervals;
 }
 
+function reportedFlow<T extends { pressureLossPsi: Value }>(
+  flow: T,
+  balance: ReturnType<typeof calculatePressureBalance> | null,
+) {
+  const loss = flow.pressureLossPsi;
+  const factor = balance?.correctionFactor;
+  const actual = loss !== null && factor != null ? loss * factor : null;
+  const predictedTotal = balance?.virtual.totalPsi;
+  const measuredTotal = balance?.actual?.totalPsi;
+  return {
+    ...flow,
+    pressureLossPsi: loss === null ? null : round4(loss),
+    pressureLossPercent:
+      loss !== null && predictedTotal
+        ? round4((100 * loss) / predictedTotal)
+        : null,
+    actualPressureLossPsi: actual === null ? null : round4(actual),
+    actualPressureLossPercent:
+      actual !== null && measuredTotal
+        ? round4((100 * actual) / measuredTotal)
+        : null,
+  };
+}
+
 /** Combine bore, inserted string and loop flow for one report. Below-bit volume stays outside the cycle. */
 export function calculateHydraulics(input: HydraulicsInput) {
   const bore = calculateWellbore(input);
@@ -267,13 +292,6 @@ export function calculateHydraulics(input: HydraulicsInput) {
           diagnostics,
         )
       : null;
-  const pressureLoss = pressureTotals(intervals);
-  for (const interval of intervals ?? []) {
-    for (const flow of [interval.internal, interval.annular]) {
-      if (flow?.pressureLossPsi != null)
-        flow.pressureLossPsi = round4(flow.pressureLossPsi);
-    }
-  }
   const annularBbl = intervals ? sum(intervals.map((i) => i.volumeBbl)) : null;
   const passage: Passage =
     string?.passage === "blocked"
@@ -289,6 +307,29 @@ export function calculateHydraulics(input: HydraulicsInput) {
       })
     : null;
   if (bit) diagnostics.push(...bit.diagnostics.map((d) => `bit:${d}`));
+  const { pipe, annulus, pressureLoss } = pressureTotals(intervals);
+  const pressureBalance = input.equipmentLosses
+    ? calculatePressureBalance({
+        ...input.equipmentLosses,
+        drillStringPsi: pipe,
+        annularPsi: annulus,
+        bitPsi: bit?.pressureLossPsi,
+        standpipePressurePsi: input.bit?.standpipePressurePsi,
+      })
+    : null;
+  if (pressureBalance)
+    diagnostics.push(
+      ...pressureBalance.diagnostics.map((d) => `pressure:${d}`),
+    );
+
+  // Apply the same SPP allocation to every unrounded interval.
+  const reportedIntervals =
+    intervals?.map((interval) => ({
+      ...interval,
+      internal:
+        interval.internal && reportedFlow(interval.internal, pressureBalance),
+      annular: reportedFlow(interval.annular, pressureBalance),
+    })) ?? null;
   const circulation = calculateCirculation({
     ...input,
     passage,
@@ -300,8 +341,9 @@ export function calculateHydraulics(input: HydraulicsInput) {
     assembly,
     rheology,
     bit,
-    intervals,
+    intervals: reportedIntervals,
     pressureLoss,
+    pressureBalance,
     annularBbl,
     passage,
     circulation,
