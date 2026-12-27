@@ -24,8 +24,74 @@ export const createAssemblySchema = z.discriminatedUnion("mode", [
   z.strictObject({
     ...component,
     mode: z.literal(ASSEMBLY_MODE.DETAILED),
-    sections: z.array(assemblySectionSchema).min(2),
+    sections: z.array(assemblySectionSchema).min(1),
   }),
 ]);
 
 export type CreateAssembly = z.infer<typeof createAssemblySchema>;
+
+export const assemblyQuerySchema = z.strictObject({
+  well_id: z.uuid(),
+  date: z.iso.date(),
+});
+
+const dimensions = {
+  length: assemblySectionSchema.shape.length,
+  outer_diameter: measurement.positive(),
+  inner_diameter: measurement.nullable(),
+};
+
+function validBore(row: {
+  inner_diameter: number | null;
+  outer_diameter: number;
+}) {
+  return row.inner_diameter === null || row.inner_diameter < row.outer_diameter;
+}
+const boreIssue = {
+  path: ["inner_diameter"],
+  message: "ID must be smaller than OD.",
+};
+const namedSection = z
+  .strictObject({
+    id: z.uuid(),
+    name: z.string().trim().min(1).max(128),
+    ...dimensions,
+  })
+  .refine(validBore, boreIssue);
+
+const toolFields = { id: z.uuid(), tool: assemblyToolSchema };
+const gridRow = z.discriminatedUnion("mode", [
+  z
+    .strictObject({
+      ...toolFields,
+      mode: z.literal(ASSEMBLY_MODE.SIMPLE),
+      ...dimensions,
+    })
+    .refine(validBore, boreIssue),
+  z.strictObject({
+    ...toolFields,
+    mode: z.literal(ASSEMBLY_MODE.DETAILED),
+    sections: z.array(namedSection).min(1),
+  }),
+]);
+
+// The array positions define the order of both tools and components.
+export const assemblyGridSchema = assemblyQuerySchema
+  .extend({
+    revision: z.uuid().nullable(),
+    rows: z.array(gridRow),
+  })
+  .refine(
+    ({ rows }) => {
+      const ids = rows.flatMap((row) =>
+        row.mode === "simple"
+          ? [row.id]
+          : [row.id, ...row.sections.map((section) => section.id)],
+      );
+      return new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
+    },
+    { path: ["rows"], message: "Tool and component IDs must be unique." },
+  );
+
+export type AssemblyQuery = z.infer<typeof assemblyQuerySchema>;
+export type AssemblyGrid = z.infer<typeof assemblyGridSchema>;

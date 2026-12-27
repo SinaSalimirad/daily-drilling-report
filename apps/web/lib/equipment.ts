@@ -1,22 +1,13 @@
 import {
-  type Assembly,
   type BoreSection,
   calculateHydraulics,
 } from "@daily-drilling-report/calc";
 import { assemblySectionSchema } from "@daily-drilling-report/validations";
-import { label } from "../wellbore/_lib/grid";
-import { numeric } from "../wellbore/_lib/model";
+import { label } from "@/app/wellbore/_lib/grid";
+import { numeric } from "@/app/wellbore/_lib/model";
+import type { Equipment, Part, Tool } from "@/types/equipment.type";
 
-export type Part = {
-  id: string;
-  name: string;
-  length: string;
-  od: string;
-  bore: string;
-};
-export type Tool = Part & { tool: Assembly["tool"]; parts: Part[] };
-export type Equipment = { assembly: Tool[]; operating: typeof defaults };
-export const defaults = {
+const defaults = {
   bit: "",
   total: "",
   start: "0",
@@ -25,13 +16,6 @@ export const defaults = {
   pressure: "",
 };
 export const blank: Equipment = { assembly: [], operating: defaults };
-export const newPart = (): Part => ({
-  id: crypto.randomUUID(),
-  name: "",
-  length: "",
-  od: "",
-  bore: "",
-});
 export const toolName = (tool: Tool["tool"]) =>
   tool === "mwd" || tool === "lwd" ? tool.toUpperCase() : label(tool);
 export const fmt = (n: number | null | undefined) =>
@@ -46,7 +30,7 @@ function dimensions(p: Part) {
     inner_diameter: numeric(p.bore),
   };
 }
-function diameterErrors(
+export function diameterErrors(
   { od, bore }: Pick<Part, "od" | "bore">,
   required: boolean,
 ) {
@@ -66,14 +50,6 @@ function diameterErrors(
   )
     errors.bore =
       "ID must be non-negative and smaller than OD (up to 4 decimals).";
-  return errors;
-}
-export function partErrors(p: Part, component = false) {
-  const errors: Partial<Record<keyof Part, string>> = diameterErrors(p, true);
-  if (component && !p.name.trim()) errors.name = "Enter a component name.";
-  if (!assemblySectionSchema.shape.length.safeParse(numeric(p.length)).success)
-    errors.length =
-      "Enter a positive length below 1,000,000 ft (up to 4 decimals).";
   return errors;
 }
 export function operatingErrors(o: Equipment["operating"]) {

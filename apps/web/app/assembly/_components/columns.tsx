@@ -6,8 +6,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { fmt, type Result } from "@/lib/equipment";
 import { cn } from "@/lib/utils";
-import { fmt, type Result } from "../_equipment/model";
 
 const volumes = [
   ["steelBbl", "Steel disp."],

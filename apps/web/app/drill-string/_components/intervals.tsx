@@ -1,6 +1,12 @@
 import type { InsertedPart } from "@daily-drilling-report/calc";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import {
+  card,
+  heading,
+  identify,
+  Metrics,
+} from "@/components/equipment/geometry";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { card, heading, identify, Metrics } from "../_equipment/geometry";
-import { fmt, type Tool } from "../_equipment/model";
+import { fmt } from "@/lib/equipment";
+import type { Tool } from "@/types/equipment.type";
 
 function group(parts: InsertedPart[]) {
   const groups = new Map<string, InsertedPart[]>();

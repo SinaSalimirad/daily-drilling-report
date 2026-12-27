@@ -2,6 +2,7 @@ import { ASSEMBLY_MODE, MODE, TOOL } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   foreignKey,
   integer,
   numeric,
@@ -9,8 +10,25 @@ import {
   pgTable,
   unique,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./shared/columns";
+
+import { well } from "./well.schema";
+
+export const assemblyGrid = pgTable(
+  "assembly_grid",
+  {
+    ...id,
+    well_id: uuid()
+      .notNull()
+      .references(() => well.id),
+    date: date().notNull(),
+    revision: uuid().notNull().defaultRandom(),
+    ...timestamps,
+  },
+  (table) => [unique().on(table.well_id, table.date)],
+);
 
 export const tool = pgEnum("tool", TOOL);
 
@@ -39,6 +57,9 @@ export const assembly = pgTable(
   "assembly",
   {
     ...id,
+    grid_id: uuid()
+      .notNull()
+      .references(() => assemblyGrid.id, { onDelete: "cascade" }),
     sort_order: integer().notNull(),
     tool: tool().notNull(),
     mode: assemblyMode().default(ASSEMBLY_MODE.SIMPLE).notNull(),
@@ -48,6 +69,7 @@ export const assembly = pgTable(
   },
   (table) => [
     unique().on(table.id, table.mode),
+    unique().on(table.grid_id, table.sort_order),
     check("assembly_sort_order_positive", sql`${table.sort_order} > 0`),
     check(
       "assembly_dimensions_by_mode",
@@ -69,6 +91,7 @@ export const assemblySection = pgTable(
   {
     ...id,
     assembly_id: uuid().notNull(),
+    name: varchar({ length: 128 }).notNull(),
     assembly_mode: assemblyMode().notNull().default(ASSEMBLY_MODE.DETAILED),
     sort_order: integer().notNull(),
     length: lengthColumn().notNull(),

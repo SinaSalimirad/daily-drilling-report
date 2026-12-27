@@ -1,10 +1,11 @@
+import { numeric } from "@/app/wellbore/_lib/model";
 import { gridStyles } from "@/components/grid-styles";
 import { Input } from "@/components/ui/input";
 import { TableCell } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import { fmt } from "@/lib/equipment";
 import { cn } from "@/lib/utils";
-import { fmt, type Part } from "../_equipment/model";
-import { numeric } from "../wellbore/_lib/model";
+import type { Part } from "@/types/equipment.type";
 
 const fields = ["name", "length", "od", "bore"] as const;
 const labels = {

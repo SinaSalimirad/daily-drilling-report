@@ -3,6 +3,9 @@ import { assemblyToolSchema } from "@daily-drilling-report/validations";
 import { arrayMove } from "@dnd-kit/sortable";
 import { ChevronRight, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
+import { pasteRows } from "@/app/wellbore/_lib/grid";
+import { identify, Metrics, Schematic } from "@/components/equipment/geometry";
+import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
 import { gridStyles } from "@/components/grid-styles";
 import { GridToolbar } from "@/components/grid-toolbar";
@@ -10,59 +13,74 @@ import { SortableRow, SortableRows } from "@/components/sortable-rows";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
-import { identify, Metrics, Schematic } from "../_equipment/geometry";
+import { useEquipment } from "@/hooks/use-equipment";
+import { fmt, preview, toolName } from "@/lib/equipment";
+import type { Part, Scope, Tool } from "@/types/equipment.type";
 import {
-  fmt,
-  newPart,
-  type Part,
-  partErrors,
-  preview,
-  type Tool,
-  toolName,
-} from "../_equipment/model";
-import { type Scope, useEquipment, Workspace } from "../_equipment/workspace";
-import { pasteRows } from "../wellbore/_lib/grid";
-import { Calculated, GeometryColumns, GeometryHeader } from "./columns";
-import { Combined, columns, combine, Dimensions, fieldId } from "./dimensions";
+  Calculated,
+  GeometryColumns,
+  GeometryHeader,
+} from "./_components/columns";
+import {
+  Combined,
+  columns,
+  combine,
+  Dimensions,
+  fieldId,
+} from "./_components/dimensions";
+import { newPart, partErrors } from "./_lib/model";
 
 export default function AssemblyPage() {
   return <Workspace assembly Editor={Editor} />;
 }
 
-function Editor({ storage, wellId }: Scope) {
+function Editor(scope: Scope) {
+  const { wellId } = scope;
   const {
     value: tools,
     commit,
     endEdit,
     equipment,
     actions,
-  } = useEquipment(storage, "assembly");
-  const [checked, setChecked] = useState<Set<string>>(new Set());
-  const rowsById = tools.flatMap((tool) => [tool, ...tool.parts]);
-  const selection = rowsById.filter((row) => checked.has(row.id));
-  function clearSelection() {
-    setChecked(new Set());
+  } = useEquipment(scope, "assembly");
+  // Keep the action targets separate from inherited checkmarks. Selecting
+  // a tool copies it once, while selecting its only component copies that part.
+  const [targets, setTargets] = useState<Set<string>>(new Set());
+  const allRows = tools.flatMap((tool) => [tool, ...tool.parts]);
+  const selection = allRows.filter((row) => targets.has(row.id));
+  const checked = new Set<string>();
+  const mixed = new Set<string>();
+  for (const tool of tools) {
+    if (targets.has(tool.id)) {
+      checked.add(tool.id);
+      for (const part of tool.parts) checked.add(part.id);
+    } else {
+      const selectedParts = tool.parts.filter((part) => targets.has(part.id));
+      for (const part of selectedParts) checked.add(part.id);
+      if (!selectedParts.length) continue;
+      if (selectedParts.length === tool.parts.length) checked.add(tool.id);
+      else mixed.add(tool.id);
+    }
   }
-  function toggle(id: string, value: boolean) {
-    const next = new Set(checked);
+  function clearSelection() {
+    setTargets(new Set());
+  }
+  function toggle(tool: Tool, id: string, value: boolean) {
+    const next = new Set(targets);
+    if (id === tool.id) {
+      for (const part of tool.parts) next.delete(part.id);
+    } else if (next.delete(tool.id)) {
+      for (const part of tool.parts) next.add(part.id);
+    }
     if (value) next.add(id);
     else next.delete(id);
-    setChecked(next);
+    setTargets(next);
   }
   function remove() {
     const remaining: Tool[] = [];
     for (const tool of tools) {
       if (checked.has(tool.id)) continue;
       const parts = tool.parts.filter((part) => !checked.has(part.id));
-      if (tool.parts.length && parts.length < 2) {
-        expand(tool.id);
-        toast.add({
-          type: "error",
-          title: "Keep at least two components per detailed tool.",
-        });
-        return;
-      }
       remaining.push({ ...tool, parts });
     }
     commit(remaining);
@@ -170,7 +188,7 @@ function Editor({ storage, wellId }: Scope) {
       od: t.od,
       bore: t.bore,
     };
-    replace({ ...t, length: "", od: "", bore: "", parts: [first, newPart()] });
+    replace({ ...t, length: "", od: "", bore: "", parts: [first] });
     select(t.id);
   }
   function simplify(t: Tool) {
@@ -230,10 +248,10 @@ function Editor({ storage, wellId }: Scope) {
             <GeometryColumns nested={!!parent} />
             {!parent && (
               <GeometryHeader
-                total={rowsById.length}
-                count={selection.length}
+                total={allRows.length}
+                count={checked.size}
                 onSelectAll={(value) =>
-                  setChecked(new Set(value ? rowsById.map((r) => r.id) : []))
+                  setTargets(new Set(value ? tools.map((tool) => tool.id) : []))
                 }
               />
             )}
@@ -262,7 +280,10 @@ function Editor({ storage, wellId }: Scope) {
                         <Checkbox
                           aria-label={`Select ${kind} ${number}`}
                           checked={checked.has(r.id)}
-                          onCheckedChange={(value) => toggle(r.id, value)}
+                          indeterminate={mixed.has(r.id)}
+                          onCheckedChange={(value) =>
+                            toggle(parent ?? tools[i], r.id, value)
+                          }
                         />
                       </TableCell>
                       <TableCell className="p-0 text-center">
@@ -311,7 +332,7 @@ function Editor({ storage, wellId }: Scope) {
                               description={(mode) =>
                                 mode === "Simple"
                                   ? "One set of dimensions"
-                                  : "Two or more components"
+                                  : "One or more components"
                               }
                               onChange={(mode) =>
                                 mode === "Detailed"
@@ -390,7 +411,7 @@ function Editor({ storage, wellId }: Scope) {
           </Button>
           {parent && (
             <span className="text-xs text-muted-foreground">
-              {rows.length} components
+              {rows.length} {rows.length === 1 ? "component" : "components"}
             </span>
           )}
         </div>
@@ -405,7 +426,7 @@ function Editor({ storage, wellId }: Scope) {
       />
       <div className={gridStyles.layout}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
-          <article className={gridStyles.panel}>
+          <article className={gridStyles.panel} inert={actions.busy}>
             <GridToolbar
               title="Assembly tools"
               item="row"
@@ -458,7 +479,7 @@ function Editor({ storage, wellId }: Scope) {
             <footer className={gridStyles.footer}>
               <span>
                 {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
-                {selection.length} selected ·{" "}
+                {checked.size} selected ·{" "}
                 <span className="text-destructive">*</span> Required · Blank ID
                 means unknown. Zero indicates a blocked passage.
               </span>

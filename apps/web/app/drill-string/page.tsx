@@ -1,25 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { numeric } from "@/app/wellbore/_lib/model";
 import {
   card,
   heading,
   layout,
   Metrics,
   Schematic,
-} from "../_equipment/geometry";
-import { fmt, operatingErrors, preview } from "../_equipment/model";
-import {
-  EditFooter,
-  type Scope,
-  useEquipment,
-  Workspace,
-} from "../_equipment/workspace";
+} from "@/components/equipment/geometry";
+import { Workspace } from "@/components/equipment/workspace";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useEquipment } from "@/hooks/use-equipment";
+import { fmt, operatingErrors, preview } from "@/lib/equipment";
+import type { Scope } from "@/types/equipment.type";
 import { useSections } from "../wellbore/_hooks/use-sections";
-import { numeric } from "../wellbore/_lib/model";
-import { Intervals } from "./intervals";
+import { EditFooter } from "./_components/edit-footer";
+import { Intervals } from "./_components/intervals";
 
 const inputs = [
   ["bit", "Bit MD", "ft"],
@@ -33,9 +31,10 @@ export default function DrillStringPage() {
   return <Workspace Editor={Editor} />;
 }
 
-function Editor({ storage, wellId }: Scope) {
+function Editor(scope: Scope) {
+  const { wellId } = scope;
   const { value, commit, endEdit, equipment, actions } = useEquipment(
-    storage,
+    scope,
     "operating",
   );
   const [active, choose] = useState("");

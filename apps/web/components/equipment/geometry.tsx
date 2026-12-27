@@ -1,8 +1,9 @@
 import { Cylinder, Droplets, Layers, Ruler } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { fmt, type Result, toolName } from "@/lib/equipment";
 import { cn } from "@/lib/utils";
-import { fmt, type Result, type Tool, toolName } from "./model";
+import type { Tool } from "@/types/equipment.type";
 
 export const card =
   "min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs";
