@@ -1,4 +1,5 @@
 import type { AssemblyInput, InsertedPart } from "./assembly.type";
+import type { PowerLawRheologyInput } from "./mud.type";
 import type { Input } from "./shared.type";
 import type { BoreInput } from "./wellbore.type";
 
@@ -18,6 +19,7 @@ export type HydraulicsInput = Flow &
   BoreInput &
   Omit<AssemblyInput, "diameterUnit"> & {
     toolDiameterUnit: AssemblyInput["diameterUnit"];
+    rheology?: PowerLawRheologyInput | null;
   };
 
 export type CirculationInput = Flow & {

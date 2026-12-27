@@ -6,11 +6,7 @@ import {
   PIPE_SHEAR_RATE_300,
 } from "../constants";
 import type { PowerLawRheologyInput, Value } from "../types";
-import { magnitude } from "./shared";
-
-function round4(value: number) {
-  return Number(value.toFixed(4));
-}
+import { magnitude, round4 } from "./shared";
 
 /**
  * Fit pipe and annular power laws independently using the DMR conventions.

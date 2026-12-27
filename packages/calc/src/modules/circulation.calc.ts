@@ -14,8 +14,13 @@ import type {
   Value,
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
-import { finite, magnitude, sum } from "./shared";
+import { calculatePowerLawRheology } from "./rheology.calc";
+import { finite, magnitude, round4, sum } from "./shared";
 import { units } from "./units";
+import {
+  calculateAnnularEffectiveViscosity,
+  calculatePipeEffectiveViscosity,
+} from "./viscosity.calc";
 import { calculateWellbore } from "./wellbore.calc";
 
 /** Convert barrels to US gallons and divide by steady gpm. No flow means no travel time. */
@@ -89,13 +94,13 @@ export function calculateCirculation(input: CirculationInput) {
   };
 }
 
-/** Divide flow by area. Field velocity uses 24.51 × gpm / diameter², SI uses m³/s divided by m². */
+/** Divide flow by area. Use the same rounded field velocity for reporting and viscosity. */
 function velocity(squareIn: number, q: Value) {
   const areaIn2 = (Math.PI * squareIn) / 4;
   const qSI = units.gpmToM3Sec(q);
   return {
     areaIn2,
-    ftMin: q === null ? null : finite((VELOCITY_FACTOR * q) / squareIn),
+    ftMin: q === null ? null : finite(round4((VELOCITY_FACTOR * q) / squareIn)),
     mSec: qSI === null ? null : finite(qSI / (areaIn2 * METERS_PER_INCH ** 2)),
   };
 }
@@ -105,6 +110,7 @@ function intersect(
   bore: BoreInterval[],
   string: InsertedString,
   q: Value,
+  rheology: ReturnType<typeof calculatePowerLawRheology> | null,
   diagnostics: string[],
 ) {
   const intervals = [];
@@ -125,6 +131,11 @@ function intersect(
       const square = gap * (b.diameterIn + p.odIn);
       const capacityBblFt = square / VOLUME_FACTOR;
       const volumeBbl = finite(capacityBblFt * lengthFt);
+      const annular = velocity(square, q);
+      const internal =
+        p.idIn !== null && p.idIn > 0
+          ? velocity(p.idIn ** 2, string.passage === "open" ? q : null)
+          : null;
       intervals.push({
         topFt,
         bottomFt,
@@ -134,11 +145,25 @@ function intersect(
         radialClearanceIn: gap / 2,
         capacityBblFt,
         volumeBbl,
-        annular: velocity(square, q),
-        internal:
-          p.idIn !== null && p.idIn > 0
-            ? velocity(p.idIn ** 2, string.passage === "open" ? q : null)
-            : null,
+        annular: {
+          ...annular,
+          effectiveViscosityCp: calculateAnnularEffectiveViscosity({
+            na: rheology?.na,
+            ka: rheology?.ka,
+            velocityFtMin: annular.ftMin,
+            boreDiameterIn: b.diameterIn,
+            odIn: p.odIn,
+          }),
+        },
+        internal: internal && {
+          ...internal,
+          effectiveViscosityCp: calculatePipeEffectiveViscosity({
+            np: rheology?.np,
+            kp: rheology?.kp,
+            velocityFtMin: internal.ftMin,
+            idIn: p.idIn,
+          }),
+        },
         returnMinutes: travel(volumeBbl, q),
       });
     }
@@ -161,10 +186,14 @@ export function calculateHydraulics(input: HydraulicsInput) {
   });
   const diagnostics = [...bore.diagnostics, ...assembly.diagnostics];
   const q = magnitude(input.loopGpm, "flow", diagnostics);
+  const rheology = input.rheology
+    ? calculatePowerLawRheology(input.rheology)
+    : null;
+  if (rheology) diagnostics.push(...rheology.diagnostics);
   const string = assembly.inserted;
   const intervals =
     bore.toBit && string
-      ? intersect(bore.toBit.intervals, string, q, diagnostics)
+      ? intersect(bore.toBit.intervals, string, q, rheology, diagnostics)
       : null;
   const annularBbl = intervals ? sum(intervals.map((i) => i.volumeBbl)) : null;
   const passage: Passage =
@@ -182,6 +211,7 @@ export function calculateHydraulics(input: HydraulicsInput) {
   return {
     bore,
     assembly,
+    rheology,
     intervals,
     annularBbl,
     passage,

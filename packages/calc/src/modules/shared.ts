@@ -45,3 +45,7 @@ export function ordered<T extends Ordered>(rows: readonly T[]) {
     (a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id),
   );
 }
+
+export function round4(value: number) {
+  return Number(value.toFixed(4));
+}

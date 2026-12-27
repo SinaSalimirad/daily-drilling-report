@@ -12,5 +12,6 @@ export * from "./modules/pump.calc";
 export * from "./modules/report.calc";
 export * from "./modules/rheology.calc";
 export * from "./modules/units";
+export * from "./modules/viscosity.calc";
 export * from "./modules/wellbore.calc";
 export type * from "./types";
