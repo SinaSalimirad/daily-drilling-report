@@ -40,3 +40,9 @@ export type ReynoldsInput = {
   effectiveViscosityCp: Input;
   flowBehaviorIndex: Input;
 };
+
+export type FrictionInput = {
+  region: "pipe" | "annulus";
+  reynoldsNumber: Input;
+  flowBehaviorIndex: Input;
+};

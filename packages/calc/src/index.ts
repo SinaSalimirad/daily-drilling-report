@@ -6,6 +6,7 @@ export {
 } from "./constants";
 export * from "./modules/assembly.calc";
 export * from "./modules/circulation.calc";
+export * from "./modules/friction.calc";
 export * from "./modules/mud.calc";
 export * from "./modules/pit.calc";
 export * from "./modules/pump.calc";

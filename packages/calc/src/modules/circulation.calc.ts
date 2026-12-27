@@ -8,12 +8,14 @@ import {
 import type {
   BoreInterval,
   CirculationInput,
+  FrictionInput,
   HydraulicsInput,
   InsertedString,
   Passage,
   Value,
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
+import { calculateFanningFrictionFactor } from "./friction.calc";
 import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
 import { finite, magnitude, round4, sum } from "./shared";
@@ -116,19 +118,26 @@ function intersect(
   diagnostics: string[],
 ) {
   function flowProperties(
+    region: FrictionInput["region"],
     speed: ReturnType<typeof velocity>,
     diameterIn: Value,
     effectiveViscosityCp: Value,
     flowBehaviorIndex: Value | undefined,
   ) {
+    const reynolds = calculateReynolds({
+      mudWeightPpg,
+      velocityFtMin: speed.ftMin,
+      hydraulicDiameterIn: diameterIn,
+      effectiveViscosityCp,
+      flowBehaviorIndex,
+    });
     return {
       ...speed,
       effectiveViscosityCp,
-      ...calculateReynolds({
-        mudWeightPpg,
-        velocityFtMin: speed.ftMin,
-        hydraulicDiameterIn: diameterIn,
-        effectiveViscosityCp,
+      ...reynolds,
+      frictionFactor: calculateFanningFrictionFactor({
+        region,
+        reynoldsNumber: reynolds.reynoldsNumber,
         flowBehaviorIndex,
       }),
     };
@@ -167,6 +176,7 @@ function intersect(
         capacityBblFt,
         volumeBbl,
         annular: flowProperties(
+          "annulus",
           annular,
           gap,
           calculateAnnularEffectiveViscosity({
@@ -180,6 +190,7 @@ function intersect(
         ),
         internal: internal
           ? flowProperties(
+              "pipe",
               internal,
               id,
               calculatePipeEffectiveViscosity({
