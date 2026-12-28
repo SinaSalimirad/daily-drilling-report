@@ -43,6 +43,13 @@
       "when": 1798388664296,
       "tag": "0005_current_well_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798435051125,
+      "tag": "0006_bit_nozzle",
+      "breakpoints": true
     }
   ]
 }

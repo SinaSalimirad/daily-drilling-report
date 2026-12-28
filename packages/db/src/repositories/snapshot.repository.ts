@@ -1,10 +1,13 @@
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, type Transaction } from "../client";
 import {
+  assemblyGrid,
+  bit,
   inventory,
   metadataProduct,
   mud,
   mudProperty,
+  nozzle,
   pit,
   pitReading,
   product,
@@ -32,6 +35,17 @@ async function current(tx: Transaction, well_id: string) {
     .from(well)
     .where(eq(well.id, well_id));
   if (!owner) return;
+  const [currentBit] = await tx
+    .select({
+      id: bit.id,
+      bit_type: bit.bit_type,
+      diameter_in: bit.diameter_in,
+      discharge_coefficient: bit.discharge_coefficient,
+      known_tfa_in2: bit.known_tfa_in2,
+    })
+    .from(bit)
+    .innerJoin(assemblyGrid, eq(bit.grid_id, assemblyGrid.id))
+    .where(and(eq(assemblyGrid.well_id, well_id), isNull(assemblyGrid.date)));
   const stock = await tx
     .select({ item: inventory, product })
     .from(inventory)
@@ -48,6 +62,16 @@ async function current(tx: Transaction, well_id: string) {
     );
   return {
     well: owner,
+    bit: currentBit
+      ? {
+          ...currentBit,
+          nozzles: await tx
+            .select({ id: nozzle.id, size: nozzle.size, count: nozzle.count })
+            .from(nozzle)
+            .where(eq(nozzle.bit_id, currentBit.id))
+            .orderBy(nozzle.sort_order),
+        }
+      : null,
     stock,
     metadata,
     assembly: await assemblyRepository.list({ well_id }, tx),

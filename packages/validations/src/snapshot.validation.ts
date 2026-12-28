@@ -4,6 +4,7 @@ import {
 } from "@daily-drilling-report/constants";
 import { z } from "zod";
 import { assemblyGridSchema } from "./assembly.validation";
+import { snapshotBitSchema } from "./bit.validation";
 import { createMudPropertySchema, createMudSchema } from "./mud.validation";
 import { createPitReadingSchema, createPitSchema } from "./pit.validation";
 import { createPumpReadingSchema, createPumpSchema } from "./pump.validation";
@@ -46,6 +47,7 @@ export const snapshotDocumentSchema = z
     version: z.literal(1),
     well: z.strictObject({ ...identity, name: z.string() }),
     assembly: assemblyGridSchema,
+    bit: snapshotBitSchema.nullable().default(null),
     wellbores: wellboreResponseSchema.array(),
     pumps: createPumpSchema.extend(identity).array(),
     pumpReadings: createPumpReadingSchema

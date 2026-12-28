@@ -26,10 +26,20 @@ export function buildDocument(source: CurrentWell) {
   >({ created_at, updated_at, snapshot_id, id, ...fields }: T) {
     return { ...fields, id: copyId(id) };
   }
-  const { well } = source;
+  const { well, bit } = source;
   const assembly = serializeAssembly({ well_id: well.id }, source.assembly);
   return snapshotDocumentSchema.parse({
     version: 1,
+    bit: bit
+      ? {
+          ...bit,
+          id: copyId(bit.id),
+          nozzles: bit.nozzles.map((group) => ({
+            ...group,
+            id: copyId(group.id),
+          })),
+        }
+      : null,
     well,
     assembly: {
       ...assembly,
