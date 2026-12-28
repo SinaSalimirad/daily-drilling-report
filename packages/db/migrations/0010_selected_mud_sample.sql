@@ -1,0 +1,2 @@
+ALTER TABLE "mud_property" ADD COLUMN "selected_for_hydraulics" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "mud_property_current_hydraulics_unique" ON "mud_property" USING btree ("well_id") WHERE "mud_property"."snapshot_id" IS NULL AND "mud_property"."selected_for_hydraulics";

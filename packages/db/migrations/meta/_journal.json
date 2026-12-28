@@ -64,6 +64,20 @@
       "when": 1798436661766,
       "tag": "0008_pump_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798437223284,
+      "tag": "0009_mud_samples",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798437379562,
+      "tag": "0010_selected_mud_sample",
+      "breakpoints": true
     }
   ]
 }

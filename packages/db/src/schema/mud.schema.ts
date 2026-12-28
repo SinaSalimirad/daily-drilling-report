@@ -1,6 +1,7 @@
 import { MUD_TYPE } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   integer,
@@ -8,6 +9,7 @@ import {
   pgEnum,
   pgTable,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./shared/columns";
@@ -24,6 +26,8 @@ export const mud = pgTable(
   {
     ...id,
 
+    revision: uuid().defaultRandom().notNull(),
+    sort_order: integer().notNull(),
     mud_type: mudType(),
 
     well_id: uuid()
@@ -32,7 +36,10 @@ export const mud = pgTable(
 
     ...timestamps,
   },
-  (table) => [unique().on(table.id, table.well_id)],
+  (table) => [
+    unique().on(table.id, table.well_id),
+    check("mud_sort_order_positive", sql`${table.sort_order} > 0`),
+  ],
 );
 
 export const mudProperty = pgTable(
@@ -41,6 +48,7 @@ export const mudProperty = pgTable(
     ...id,
     sort_order: integer().notNull(),
 
+    selected_for_hydraulics: boolean().notNull().default(false),
     depth: measurement(7, 2), // m
     flowline_temp: measurement(5, 2), // °F
     mud_weight: measurement(7, 4), // pcf
@@ -69,6 +77,11 @@ export const mudProperty = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("mud_property_current_hydraulics_unique")
+      .on(table.well_id)
+      .where(
+        sql`${table.snapshot_id} IS NULL AND ${table.selected_for_hydraulics}`,
+      ),
     foreignKey({
       columns: [table.mud_id, table.well_id],
       foreignColumns: [mud.id, mud.well_id],

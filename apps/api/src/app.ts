@@ -2,6 +2,7 @@ import openapi from "@elysia/openapi";
 import { Elysia } from "elysia";
 import { assemblyRoutes } from "./modules/assembly";
 import { bitRoutes } from "./modules/bit";
+import { mudRoutes } from "./modules/mud";
 import { pumpRoutes } from "./modules/pump";
 import { snapshotRoutes } from "./modules/snapshot";
 import { wellRoutes } from "./modules/well";
@@ -15,6 +16,7 @@ export const app = new Elysia()
   .use(wellRoutes)
   .use(assemblyRoutes)
   .use(bitRoutes)
+  .use(mudRoutes)
   .use(pumpRoutes)
   .use(snapshotRoutes)
   .use(wellboreRoutes);

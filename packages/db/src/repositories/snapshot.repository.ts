@@ -3,8 +3,6 @@ import { db, type Transaction } from "../client";
 import {
   inventory,
   metadataProduct,
-  mud,
-  mudProperty,
   pit,
   pitReading,
   product,
@@ -13,6 +11,7 @@ import {
 } from "../schema";
 import { assemblyRepository } from "./assembly.repository";
 import { bitRepository } from "./bit.repository";
+import { mudRepository } from "./mud.repository";
 import { pumpRepository } from "./pump.repository";
 import { wellboreRepository } from "./wellbore.repository";
 
@@ -59,20 +58,13 @@ async function current(tx: Transaction, well_id: string) {
       .from(pit)
       .where(eq(pit.well_id, well_id))
       .orderBy(pit.sort_order),
-    muds: await tx.select().from(mud).where(eq(mud.well_id, well_id)),
+    ...(await mudRepository.current(tx, well_id)),
     pitReadings: await tx
       .select()
       .from(pitReading)
       .where(
         and(eq(pitReading.well_id, well_id), isNull(pitReading.snapshot_id)),
       ),
-    mudProperties: await tx
-      .select()
-      .from(mudProperty)
-      .where(
-        and(eq(mudProperty.well_id, well_id), isNull(mudProperty.snapshot_id)),
-      )
-      .orderBy(mudProperty.sort_order),
   };
 }
 export type CurrentWell = NonNullable<Awaited<ReturnType<typeof current>>>;

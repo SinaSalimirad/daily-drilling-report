@@ -5,7 +5,11 @@ import {
 import { z } from "zod";
 import { assemblyGridSchema } from "./assembly.validation";
 import { snapshotBitSchema } from "./bit.validation";
-import { createMudPropertySchema, createMudSchema } from "./mud.validation";
+import {
+  createMudPropertySchema,
+  createMudSchema,
+  singleHydraulicsSample,
+} from "./mud.validation";
 import { createPitReadingSchema, createPitSchema } from "./pit.validation";
 import { createPumpReadingSchema, createPumpSchema } from "./pump.validation";
 import { wellboreResponseSchema } from "./wellbore.validation";
@@ -61,7 +65,13 @@ export const snapshotDocumentSchema = z
       .omit({ snapshot_id: true })
       .extend(identity)
       .array(),
-    muds: createMudSchema.extend(identity).array(),
+    muds: createMudSchema
+      .extend({
+        ...identity,
+        sort_order: z.int32().positive().optional(),
+        revision: z.uuid().optional(),
+      })
+      .array(),
     mudProperties: createMudPropertySchema
       .omit({ snapshot_id: true })
       .extend(identity)
@@ -90,6 +100,7 @@ export const snapshotDocumentSchema = z
       doc.pitReadings.every(
         (row) => pits.has(row.pit_id) && (!row.mud_id || muds.has(row.mud_id)),
       ) &&
+      singleHydraulicsSample(doc.mudProperties) &&
       doc.mudProperties.every((row) => muds.has(row.mud_id))
     );
   }, "Invalid snapshot reference");
