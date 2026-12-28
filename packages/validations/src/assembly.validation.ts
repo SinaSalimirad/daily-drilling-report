@@ -32,9 +32,34 @@ export type CreateAssembly = z.infer<typeof createAssemblySchema>;
 
 export const assemblyQuerySchema = z.strictObject({
   well_id: z.uuid(),
-  date: z.iso.date(),
 });
 
+const decimal = z
+  .string()
+  .trim()
+  .max(64)
+  .regex(/^(?:\d+\.?\d*|\.\d+)$/)
+  .refine((v) => Number.isFinite(Number(v)));
+const optionalDecimal = z.union([z.literal(""), decimal]);
+export const operatingSchema = z
+  .strictObject({
+    bit: optionalDecimal,
+    total: optionalDecimal,
+    start: decimal,
+    od: optionalDecimal,
+    bore: optionalDecimal,
+    pressure: optionalDecimal,
+  })
+  .refine(
+    ({ bit, total, start, od, bore }) =>
+      (!bit || Number(bit) >= Number(start)) &&
+      (!total || Number(total) >= Number(bit || start)) &&
+      (!od || measurement.positive().safeParse(Number(od)).success) &&
+      (!bore ||
+        (measurement.safeParse(Number(bore)).success &&
+          Number(bore) < Number(od))),
+    "Invalid operating depths or pipe diameters",
+  );
 const dimensions = {
   length: assemblySectionSchema.shape.length,
   outer_diameter: measurement.positive(),
@@ -79,6 +104,7 @@ const gridRow = z.discriminatedUnion("mode", [
 export const assemblyGridSchema = assemblyQuerySchema
   .extend({
     revision: z.uuid().nullable(),
+    operating: operatingSchema.nullable(),
     rows: z.array(gridRow),
   })
   .refine(

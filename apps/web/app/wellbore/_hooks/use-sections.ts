@@ -6,6 +6,7 @@ import {
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSnapshot } from "@/components/report-date";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { history } from "../_lib/grid";
@@ -14,9 +15,10 @@ import type { Draft, GridProps, Section } from "../_types/grid";
 
 const key = (id: string) => ["wellbores", id];
 export function useSections(wellId: string) {
-  return useQuery({
+  const snapshot = useSnapshot();
+  const current = useQuery({
     queryKey: key(wellId),
-    enabled: !!wellId,
+    enabled: !!wellId && !snapshot.id,
     retry: 1,
     queryFn: async ({ signal }) => {
       const { data, error } = await api.wellbores.get({
@@ -27,10 +29,17 @@ export function useSections(wellId: string) {
       return wellboreResponseSchema.array().parse(data);
     },
   });
+  return snapshot.id
+    ? { ...snapshot.query, data: snapshot.query.data?.wellbores }
+    : current;
 }
 export function useEditor({ wellId, initial }: GridProps) {
   const client = useQueryClient();
-  const draftKey = useMemo(() => ["wellbore-draft", wellId], [wellId]);
+  const snapshot = useSnapshot();
+  const draftKey = useMemo(
+    () => ["wellbore-draft", wellId, snapshot.id ?? "current"],
+    [wellId, snapshot.id],
+  );
   const defaultValues = useMemo(
     () =>
       client.getQueryData<Draft>(draftKey) ?? {
@@ -67,7 +76,9 @@ export function useEditor({ wellId, initial }: GridProps) {
     if (record && (!cell || editing.current !== cell)) stack.record(rows);
     editing.current = cell;
     form.setFieldValue("rows", next);
-    client.setQueryData(draftKey, form.state.values);
+    if (JSON.stringify(next) === JSON.stringify(baseline.map(toRow)))
+      client.removeQueries({ queryKey: draftKey });
+    else client.setQueryData(draftKey, form.state.values);
   }
   function reset(records: WellboreRecord[]) {
     stack.clear();
@@ -87,7 +98,9 @@ export function useEditor({ wellId, initial }: GridProps) {
   const save = useMutation({
     mutationKey: ["save-sections", wellId],
     mutationFn: async (payload: WellboreGrid) => {
-      const { data, error, status } = await api.wellbores.put(payload);
+      const { data, error, status } = await (snapshot.id
+        ? api.snapshots({ id: snapshot.id }).wellbores.put(payload)
+        : api.wellbores.put(payload));
       if (error)
         throw Error(
           status === 409
@@ -98,8 +111,11 @@ export function useEditor({ wellId, initial }: GridProps) {
     },
     onError: (e) => toast.add({ type: "error", title: e.message }),
     onSuccess: async (saved: WellboreRecord[]) => {
-      await client.cancelQueries({ queryKey: key(wellId) });
-      client.setQueryData(key(wellId), saved);
+      if (snapshot.id) await snapshot.update({ wellbores: saved });
+      else {
+        await client.cancelQueries({ queryKey: key(wellId) });
+        client.setQueryData(key(wellId), saved);
+      }
       reset(saved);
       toast.add({ type: "success", title: "Wellbore sections saved" });
     },
@@ -127,7 +143,9 @@ export function useEditor({ wellId, initial }: GridProps) {
     },
     discard: () => {
       reset(initial);
-      void client.invalidateQueries({ queryKey: key(wellId) });
+      void client.invalidateQueries({
+        queryKey: snapshot.id ? snapshot.queryKey : key(wellId),
+      });
     },
     busy: submitting || save.isPending,
     save: () => {

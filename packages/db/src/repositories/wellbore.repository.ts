@@ -102,8 +102,8 @@ async function updateSection(
 }
 
 export const wellboreRepository = {
-  list(wellId: string) {
-    return sections(db, eq(wellbore.well_id, wellId)).orderBy(
+  list(wellId: string, connection: typeof db | Transaction = db) {
+    return sections(connection, eq(wellbore.well_id, wellId)).orderBy(
       wellbore.sort_order,
       wellbore.id,
     );

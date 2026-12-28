@@ -37,6 +37,7 @@ export default function AssemblyPage() {
 function Editor(scope: Scope) {
   const { wellId } = scope;
   const {
+    importLegacy,
     value: tools,
     commit,
     endEdit,
@@ -427,6 +428,16 @@ function Editor(scope: Scope) {
       <div className={gridStyles.layout}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <article className={gridStyles.panel} inert={actions.busy}>
+            {importLegacy && (
+              <Button
+                className="m-2"
+                variant="outline"
+                size="sm"
+                onClick={importLegacy}
+              >
+                Load browser draft for selected date
+              </Button>
+            )}
             <GridToolbar
               title="Assembly tools"
               item="row"

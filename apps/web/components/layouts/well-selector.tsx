@@ -1,6 +1,7 @@
 "use client";
 import { RefreshCw } from "lucide-react";
 
+import { useReport } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -13,6 +14,7 @@ import {
 import { useActiveWell } from "@/hooks/use-active-well";
 
 export function WellSelector() {
+  const { open } = useReport();
   const { data: wells, well, select, isError, refetch } = useActiveWell();
   if (!wells && isError) {
     return (
@@ -31,7 +33,14 @@ export function WellSelector() {
   const options =
     wells?.map((well) => ({ value: well.id, label: well.name })) ?? [];
   return (
-    <Select items={options} value={well?.id ?? null} onValueChange={select}>
+    <Select
+      items={options}
+      value={well?.id ?? null}
+      onValueChange={(id) => {
+        if (id !== well?.id) open(null);
+        select(id);
+      }}
+    >
       <SelectTrigger
         aria-label="Active well"
         disabled={!wells?.length}

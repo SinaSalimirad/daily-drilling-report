@@ -45,10 +45,9 @@ export function toTools(grid: AssemblyGrid): Tool[] {
   );
 }
 
-export const assemblyKey = ({ well_id, date }: AssemblyQuery) => [
+export const assemblyKey = ({ well_id }: AssemblyQuery) => [
   "assemblies",
   well_id,
-  date,
 ];
 export async function fetchAssembly(scope: AssemblyQuery, signal: AbortSignal) {
   const { data, error } = await api.assemblies.get({
@@ -59,12 +58,17 @@ export async function fetchAssembly(scope: AssemblyQuery, signal: AbortSignal) {
   return assemblyGridSchema.parse(data);
 }
 export class SaveConflict extends Error {}
-export async function saveAssembly({
+export function assemblyPayload({
   well_id,
-  date,
+  operating,
   revision,
   tools,
-}: AssemblyQuery & { revision: string | null; tools: Tool[] }) {
+}: AssemblyQuery & {
+  revision: string | null;
+  tools: Tool[];
+  operating: AssemblyGrid["operating"];
+  snapshotId?: string;
+}) {
   const rows = tools.map((row) => {
     const base = { id: row.id, tool: row.tool };
     return row.parts.length
@@ -79,8 +83,16 @@ export async function saveAssembly({
         }
       : { ...base, mode: "simple", ...dimensions(row) };
   });
-  const payload = assemblyGridSchema.parse({ well_id, date, revision, rows });
-  const { data, error, status } = await api.assemblies.put(payload);
+  return assemblyGridSchema.parse({ well_id, operating, revision, rows });
+}
+export async function saveAssembly(
+  input: Parameters<typeof assemblyPayload>[0],
+) {
+  const { snapshotId } = input;
+  const payload = assemblyPayload(input);
+  const { data, error, status } = await (snapshotId
+    ? api.snapshots({ id: snapshotId }).assembly.put(payload)
+    : api.assemblies.put(payload));
   if (status === 409)
     throw new SaveConflict(
       "Assembly changed. Discard your draft to load the latest version.",

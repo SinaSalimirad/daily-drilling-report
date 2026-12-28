@@ -5,10 +5,12 @@ import {
   date,
   foreignKey,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -23,11 +25,18 @@ export const assemblyGrid = pgTable(
     well_id: uuid()
       .notNull()
       .references(() => well.id),
-    date: date().notNull(),
+    // Dated grids are legacy records. Each well has at most one current grid.
+    date: date(),
+    operating: jsonb(),
     revision: uuid().notNull().defaultRandom(),
     ...timestamps,
   },
-  (table) => [unique().on(table.well_id, table.date)],
+  (table) => [
+    unique().on(table.well_id, table.date),
+    uniqueIndex("assembly_grid_current_unique")
+      .on(table.well_id)
+      .where(sql`${table.date} IS NULL`),
+  ],
 );
 
 export const tool = pgEnum("tool", TOOL);

@@ -1,10 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { assemblyKey, fetchAssembly } from "@/app/assembly/_lib/assembly-api";
-import { useReportDate } from "@/components/report-date";
+import { useSnapshot } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import { useActiveWell } from "@/hooks/use-active-well";
 import type { Scope } from "@/types/equipment.type";
@@ -16,18 +16,17 @@ export function Workspace({
   Editor: ComponentType<Scope>;
 }) {
   const { well, isError, isPending, data, refetch } = useActiveWell();
-  const [date] = useReportDate();
-  const scope = {
-    well_id: well?.id ?? "",
-    date: date ? format(date, "yyyy-MM-dd") : "",
-  };
-  const storage = `dmr.equipment.v1.${scope.well_id}.${scope.date}`;
-  const remote = useQuery({
+  const { id, query } = useSnapshot();
+  const scope = { well_id: well?.id ?? "" };
+  const storage = `${scope.well_id}.${id ?? "current"}`;
+  const current = useQuery({
     queryKey: assemblyKey(scope),
-    enabled: !!well && !!date,
+    enabled: !!well && !id,
     retry: 1,
     queryFn: ({ signal }) => fetchAssembly(scope, signal),
   });
+  const remote = id ? query : current;
+  const grid = id ? query.data?.assembly : current.data;
   return (
     <section className="min-w-0 flex-1 space-y-5 bg-zinc-50 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -43,17 +42,12 @@ export function Workspace({
         </div>
         {well && (
           <strong className="truncate rounded-md border bg-background px-3 py-1.5 text-sm text-emerald-900">
-            {well.name}
+            {id ? query.data?.well.name : well.name}
           </strong>
         )}
       </header>
-      {well && date && remote.data ? (
-        <Editor
-          key={storage}
-          wellId={well.id}
-          storage={storage}
-          grid={remote.data}
-        />
+      {well && grid ? (
+        <Editor key={storage} wellId={well.id} storage={storage} grid={grid} />
       ) : (
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border bg-background text-sm text-muted-foreground">
           {isError || remote.isError ? (
@@ -68,7 +62,7 @@ export function Workspace({
                 Retry
               </Button>
             </>
-          ) : isPending || !date ? (
+          ) : isPending ? (
             "Loading wells…"
           ) : well ? (
             "Loading assembly…"

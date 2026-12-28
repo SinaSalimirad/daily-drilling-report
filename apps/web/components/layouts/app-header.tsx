@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useReportDate } from "@/components/report-date";
+import { useReport, useReportDate } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -21,9 +21,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ReportRibbon } from "./report-ribbon";
+import { Reports } from "./reports";
 import { WellSelector } from "./well-selector";
 
 export function AppHeader() {
+  const { report } = useReport();
   const [date, setDate] = useReportDate();
   const [calendarOpen, setCalendarOpen] = useState(false);
 
@@ -37,71 +39,81 @@ export function AppHeader() {
           >
             Daily Drilling Report
           </Link>
-          <div className="flex min-w-0 items-center gap-1 max-md:order-last max-md:w-full max-md:justify-end sm:gap-2">
+          <div className="flex flex-wrap min-w-0 items-center gap-1 max-md:order-last max-md:w-full max-md:justify-end sm:gap-2">
             <WellSelector />
-            <nav aria-label="Report date" className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Previous day"
-                disabled={!date}
-                onClick={() =>
-                  setDate((current) => current && addDays(current, -1))
-                }
+            <Reports />
+            {report ? (
+              <time
+                className="px-2 text-sm tabular-nums"
+                dateTime={report.date}
               >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      className="gap-2 rounded-[4px] border-white/25 bg-white/10 tabular-nums hover:bg-white/20 hover:text-white aria-expanded:bg-white/20 aria-expanded:text-white"
-                      aria-label="Choose report date"
-                    />
+                {report.date}
+              </time>
+            ) : (
+              <nav aria-label="Report date" className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Previous day"
+                  disabled={!date}
+                  onClick={() =>
+                    setDate((current) => current && addDays(current, -1))
                   }
                 >
-                  <CalendarDays aria-hidden="true" />
-                  {date ? (
-                    <time dateTime={format(date, "yyyy-MM-dd")}>
-                      {format(date, "dd MMM yyyy")}
-                    </time>
-                  ) : (
-                    <span>Choose date</span>
-                  )}
-                </PopoverTrigger>
-                <PopoverContent
-                  sideOffset={8}
-                  align="end"
-                  className="w-auto p-1"
-                >
-                  <Calendar
-                    mode="single"
-                    defaultMonth={date}
-                    selected={date}
-                    onSelect={(selected) => {
-                      if (selected) {
-                        setDate(selected);
-                        setCalendarOpen(false);
-                      }
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Next day"
-                disabled={!date}
-                onClick={() =>
-                  setDate((current) => current && addDays(current, 1))
-                }
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </nav>
+                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        className="gap-2 rounded-[4px] border-white/25 bg-white/10 tabular-nums hover:bg-white/20 hover:text-white aria-expanded:bg-white/20 aria-expanded:text-white"
+                        aria-label="Choose report date"
+                      />
+                    }
+                  >
+                    <CalendarDays aria-hidden="true" />
+                    {date ? (
+                      <time dateTime={format(date, "yyyy-MM-dd")}>
+                        {format(date, "dd MMM yyyy")}
+                      </time>
+                    ) : (
+                      <span>Choose date</span>
+                    )}
+                  </PopoverTrigger>
+                  <PopoverContent
+                    sideOffset={8}
+                    align="end"
+                    className="w-auto p-1"
+                  >
+                    <Calendar
+                      mode="single"
+                      defaultMonth={date}
+                      selected={date}
+                      onSelect={(selected) => {
+                        if (selected) {
+                          setDate(selected);
+                          setCalendarOpen(false);
+                        }
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Next day"
+                  disabled={!date}
+                  onClick={() =>
+                    setDate((current) => current && addDays(current, 1))
+                  }
+                >
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </nav>
+            )}
           </div>
           <div className="flex items-center gap-1">
             <Popover>

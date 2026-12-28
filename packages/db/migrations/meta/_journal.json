@@ -36,6 +36,13 @@
       "when": 1798373470141,
       "tag": "0004_mud_rpm_100",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798388664296,
+      "tag": "0005_current_well_snapshots",
+      "breakpoints": true
     }
   ]
 }

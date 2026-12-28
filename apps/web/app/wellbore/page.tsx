@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSnapshot } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import { useActiveWell } from "@/hooks/use-active-well";
 import { Sections } from "./_components/sections";
@@ -7,6 +8,7 @@ import { useSections } from "./_hooks/use-sections";
 
 export default function WellborePage() {
   const { well, data: wells, isPending, isError, refetch } = useActiveWell();
+  const snapshot = useSnapshot();
   const query = useSections(well?.id ?? "");
   return (
     <section className="min-w-0 flex-1 space-y-5 bg-zinc-50 p-4 sm:p-6">
@@ -21,12 +23,16 @@ export default function WellborePage() {
         </div>
         {well && (
           <strong className="max-w-full truncate rounded-md border bg-background px-3 py-1.5 text-sm text-emerald-900">
-            {well.name}
+            {snapshot.id ? snapshot.query.data?.well.name : well.name}
           </strong>
         )}
       </header>
       {well && query.data ? (
-        <Sections key={well.id} wellId={well.id} initial={query.data} />
+        <Sections
+          key={snapshot.id ?? well.id}
+          wellId={well.id}
+          initial={query.data}
+        />
       ) : (
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border bg-background text-sm text-muted-foreground">
           {isError || query.isError ? (

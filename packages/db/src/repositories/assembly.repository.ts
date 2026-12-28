@@ -1,24 +1,25 @@
-import { and, eq } from "drizzle-orm";
-import { db } from "../client";
+import { and, eq, isNull } from "drizzle-orm";
+import { db, type Transaction } from "../client";
 import { assembly, assemblyGrid, assemblySection, well } from "../schema";
 
-type Scope = Pick<typeof assemblyGrid.$inferSelect, "well_id" | "date">;
+type Scope = Pick<typeof assemblyGrid.$inferSelect, "well_id">;
 type Tool = Omit<typeof assembly.$inferInsert, "grid_id">;
 type Component = typeof assemblySection.$inferInsert;
 
 export const assemblyRepository = {
-  list({ well_id, date }: Scope) {
+  list({ well_id }: Scope, connection: typeof db | Transaction = db) {
     // One statement keeps the revision, tools and sections on the same snapshot.
-    return db
+    return connection
       .select({
         revision: assemblyGrid.revision,
+        operating: assemblyGrid.operating,
         tool: assembly,
         section: assemblySection,
       })
       .from(well)
       .leftJoin(
         assemblyGrid,
-        and(eq(assemblyGrid.well_id, well.id), eq(assemblyGrid.date, date)),
+        and(eq(assemblyGrid.well_id, well.id), isNull(assemblyGrid.date)),
       )
       .leftJoin(assembly, eq(assembly.grid_id, assemblyGrid.id))
       .leftJoin(assemblySection, eq(assemblySection.assembly_id, assembly.id))
@@ -31,6 +32,7 @@ export const assemblyRepository = {
     revision: string | null,
     tools: Tool[],
     sections: Component[],
+    operating: object | null,
   ) {
     return db.transaction(async (tx) => {
       const [parent] = await tx
@@ -45,16 +47,16 @@ export const assemblyRepository = {
         revision === null
           ? await tx
               .insert(assemblyGrid)
-              .values(scope)
+              .values({ ...scope, operating })
               .onConflictDoNothing()
               .returning(fields)
           : await tx
               .update(assemblyGrid)
-              .set({ revision: crypto.randomUUID() })
+              .set({ operating, revision: crypto.randomUUID() })
               .where(
                 and(
                   eq(assemblyGrid.well_id, scope.well_id),
-                  eq(assemblyGrid.date, scope.date),
+                  isNull(assemblyGrid.date),
                   eq(assemblyGrid.revision, revision),
                 ),
               )

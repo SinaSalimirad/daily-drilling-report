@@ -17,7 +17,7 @@ function serialize<T extends { created_at: Date; updated_at: Date }>(row: T) {
   };
 }
 
-function toResponse(
+export function toResponse(
   row: Awaited<ReturnType<typeof wellboreRepository.find>> | undefined,
 ) {
   if (!row) throw new WellboreNotFound("Wellbore section not found");
