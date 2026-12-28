@@ -4,7 +4,12 @@ import {
   mudResponseSchema,
 } from "@daily-drilling-report/validations";
 import { Elysia, status } from "elysia";
-import { MudConflict, MudNotFound, mudService } from "./service";
+import {
+  MudConflict,
+  MudNotFound,
+  mudInUseMessage,
+  mudService,
+} from "./service";
 
 export const mudRoutes = new Elysia({ prefix: "/muds" })
   .error({ MudNotFound, MudConflict })
@@ -26,7 +31,10 @@ export const mudRoutes = new Elysia({ prefix: "/muds" })
         cause.code === "23503"
       )
         return status(409, {
-          message: "A historical record still references this mud.",
+          message:
+            "table" in cause && cause.table === "pit_reading"
+              ? mudInUseMessage
+              : "A historical record still references this mud.",
         });
       console.error("Mud operation failed", error);
       return status(500, { message: "Mud operation failed" });

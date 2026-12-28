@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, type Transaction } from "../client";
-import { mud, mudProperty, pitReading, well } from "../schema";
+import { mud, mudProperty, well } from "../schema";
 
 const currentSamples = (wellId: string) =>
   and(eq(mudProperty.well_id, wellId), isNull(mudProperty.snapshot_id));
@@ -56,16 +56,6 @@ export const mudRepository = {
       await tx.delete(mudProperty).where(currentSamples(wellId));
       const removed = [...existing].filter((id) => !retained.has(id));
       if (removed.length) {
-        await tx
-          .update(pitReading)
-          .set({ mud_id: null })
-          .where(
-            and(
-              eq(pitReading.well_id, wellId),
-              isNull(pitReading.snapshot_id),
-              inArray(pitReading.mud_id, removed),
-            ),
-          );
         await tx
           .delete(mud)
           .where(and(eq(mud.well_id, wellId), inArray(mud.id, removed)));

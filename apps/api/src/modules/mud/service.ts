@@ -8,6 +8,8 @@ import type {
 import { mudSampleResponseSchema } from "@daily-drilling-report/validations";
 import { editSnapshot, readSnapshot } from "../snapshot/service";
 
+export const mudInUseMessage =
+  "Disconnect this mud from all pits before deleting it.";
 export class MudConflict extends Error {}
 export class MudNotFound extends Error {}
 type State = Pick<SnapshotDocument, "muds" | "mudProperties">;
@@ -112,7 +114,7 @@ export const mudService = {
           const retained = new Set(next.muds.map((row) => row.id));
           for (const reading of doc.pitReadings) {
             if (reading.mud_id && !retained.has(reading.mud_id))
-              reading.mud_id = null;
+              throw new MudConflict(mudInUseMessage);
           }
           doc.muds = next.muds;
           doc.mudProperties = next.mudProperties;
