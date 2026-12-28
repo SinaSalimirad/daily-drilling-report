@@ -33,16 +33,22 @@ function rounded(value: Value) {
 }
 
 type Flow = { pressureLossPsi: Value };
-type Interval = { internal: Flow | null; annular: Flow };
+type Interval = {
+  internal: Flow | null;
+  annular: Flow;
+  fixedLoss: "motor" | "bit" | null;
+};
+
+function annularFriction(interval: Interval) {
+  return interval.fixedLoss === "bit" ? 0 : interval.annular.pressureLossPsi;
+}
 
 /** Friction only, between return MD and bit MD. Incomplete paths remain unknown. */
 export function pressureTotals(intervals: readonly Interval[] | null) {
   const pipe = intervals
-    ? sum(intervals.map((i) => i.internal?.pressureLossPsi))
+    ? sum(intervals.map((i) => (i.fixedLoss ? 0 : i.internal?.pressureLossPsi)))
     : null;
-  const annulus = intervals
-    ? sum(intervals.map((i) => i.annular.pressureLossPsi))
-    : null;
+  const annulus = intervals ? sum(intervals.map(annularFriction)) : null;
   return {
     pipe,
     annulus,
@@ -57,14 +63,12 @@ export function pressureTotals(intervals: readonly Interval[] | null) {
 // Wellbore geometry splits at casing bottoms before intersecting the string.
 // Never include losses below the shoe, or treat a missing boundary as zero.
 export function shoePressureLoss(
-  intervals: readonly { bottomFt: number; annular: Flow }[] | null,
+  intervals: readonly (Interval & { bottomFt: number })[] | null,
   shoeFt: Value,
 ) {
   if (!intervals || shoeFt === null) return null;
   const last = intervals.findIndex((row) => row.bottomFt === shoeFt);
   return last < 0
     ? null
-    : sum(
-        intervals.slice(0, last + 1).map((row) => row.annular.pressureLossPsi),
-      );
+    : sum(intervals.slice(0, last + 1).map(annularFriction));
 }

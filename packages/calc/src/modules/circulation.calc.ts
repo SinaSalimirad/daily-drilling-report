@@ -118,10 +118,53 @@ function velocity(squareIn: number, q: Value) {
   };
 }
 
+// Fixed equipment drops enter the pressure balance once, outside distributed friction.
+function fixedLosses(
+  input: HydraulicsInput,
+  string: InsertedString,
+  bore: BoreInterval[],
+  bitPsi: Value,
+) {
+  const losses = new Map<string, "motor" | "bit">();
+  if (string.passage === "blocked") return losses;
+  const motorPsi = finite(input.equipmentLosses?.motorPsi);
+
+  if (motorPsi !== null && motorPsi >= 0) {
+    const detailedMotors = new Set<string>();
+    for (const tool of input.assemblies ?? []) {
+      if (tool.tool !== "mud_motor") continue;
+      if (tool.mode === "detailed") detailedMotors.add(tool.id);
+      else if (tool.inner_diameter == null) losses.set(tool.id, "motor");
+    }
+    for (const part of input.assemblySections ?? []) {
+      if (detailedMotors.has(part.assembly_id) && part.inner_diameter == null)
+        losses.set(part.id, "motor");
+    }
+  }
+
+  const last = string.parts.at(-1);
+  if (
+    last &&
+    last.odIn !== null &&
+    bitPsi !== null &&
+    input.assemblies?.some(
+      (tool) => tool.id === last.assemblyId && tool.tool === "drill_bit",
+    ) &&
+    bore.every(
+      (section) =>
+        section.bottomFt <= last.topFt || section.diameterIn === last.odIn,
+    )
+  ) {
+    losses.set(last.id, "bit");
+  }
+  return losses;
+}
+
 /** Intersect tool and bore boundaries so both diameters are constant on each positive overlap. */
 function intersect(
   bore: BoreInterval[],
   string: InsertedString,
+  losses: ReadonlyMap<string, "motor" | "bit">,
   q: Value,
   mudWeightPpg: Value,
   rheology: ReturnType<typeof calculatePowerLawRheology> | null,
@@ -129,7 +172,7 @@ function intersect(
 ) {
   function flowProperties(
     region: FrictionInput["region"],
-    speed: ReturnType<typeof velocity>,
+    speed: { areaIn2: Value; ftMin: Value; mSec: Value },
     diameterIn: Value,
     lengthFt: number,
     effectiveViscosityCp: Value,
@@ -161,6 +204,10 @@ function intersect(
       }),
     };
   }
+  // A fixed drop can complete the pressure path without supplying its volume.
+  const pressurePathKnown =
+    string.passage !== "blocked" &&
+    string.parts.every((part) => part.idIn !== null || losses.has(part.id));
   const intervals = [];
   for (const b of bore) {
     for (const p of string.parts) {
@@ -168,7 +215,9 @@ function intersect(
         bottomFt = Math.min(b.bottomFt, p.bottomFt);
       const lengthFt = bottomFt - topFt;
       if (lengthFt <= 0) continue;
-      if (p.odIn === null || b.diameterIn <= p.odIn) {
+      const fixedLoss = losses.get(p.id) ?? null;
+      const bitBody = fixedLoss === "bit";
+      if (p.odIn === null || (!bitBody && b.diameterIn <= p.odIn)) {
         diagnostics.push(
           (p.odIn === null ? "missing:od:" : "invalid:clearance:") + p.id,
         );
@@ -177,19 +226,27 @@ function intersect(
       // Radial clearance is half the diameter gap. The annular capacity uses (D − OD)(D + OD) / K.
       const gap = b.diameterIn - p.odIn;
       const square = gap * (b.diameterIn + p.odIn);
-      const capacityBblFt = square / VOLUME_FACTOR;
-      const volumeBbl = finite(capacityBblFt * lengthFt);
-      const annular = velocity(square, q);
+      const capacityBblFt = bitBody ? null : square / VOLUME_FACTOR;
+      const volumeBbl =
+        capacityBblFt === null ? null : finite(capacityBblFt * lengthFt);
+      const annular = bitBody
+        ? { areaIn2: null, ftMin: null, mSec: null }
+        : velocity(square, q);
       const id = p.idIn;
+      if (bitBody)
+        diagnostics.push(`pressure:bit_body_friction_excluded:${p.id}`);
+      if (fixedLoss === "motor")
+        diagnostics.push(`pressure:fixed_motor_loss:${p.id}`);
       const internal =
-        id !== null && id > 0
-          ? velocity(id ** 2, string.passage === "open" ? q : null)
+        !fixedLoss && id !== null && id > 0
+          ? velocity(id ** 2, pressurePathKnown ? q : null)
           : null;
       intervals.push({
         topFt,
         bottomFt,
         lengthFt,
         partId: p.id,
+        fixedLoss,
         sectionIds: b.sectionIds,
         radialClearanceIn: gap / 2,
         capacityBblFt,
@@ -288,11 +345,25 @@ export function calculateHydraulics(input: HydraulicsInput) {
     }
   }
   const string = assembly.inserted;
+  const bit = input.bit
+    ? calculateBitHydraulics({
+        ...input.bit,
+        flowGpm: string?.passage === "blocked" ? null : q,
+        mudWeightPpg,
+      })
+    : null;
+  if (bit) diagnostics.push(...bit.diagnostics.map((d) => `bit:${d}`));
   const intervals =
     bore.toBit && string
       ? intersect(
           bore.toBit.intervals,
           string,
+          fixedLosses(
+            input,
+            string,
+            bore.toBit.intervals,
+            bit?.pressureLossPsi ?? null,
+          ),
           q,
           mudWeightPpg,
           rheology,
@@ -306,14 +377,6 @@ export function calculateHydraulics(input: HydraulicsInput) {
       : string?.passage === "open" && intervals
         ? "open"
         : "unknown";
-  const bit = input.bit
-    ? calculateBitHydraulics({
-        ...input.bit,
-        flowGpm: passage === "blocked" ? null : q,
-        mudWeightPpg,
-      })
-    : null;
-  if (bit) diagnostics.push(...bit.diagnostics.map((d) => `bit:${d}`));
   const { pipe, annulus, pressureLoss } = pressureTotals(intervals);
   const pressureBalance = input.equipmentLosses
     ? calculatePressureBalance({
@@ -353,7 +416,7 @@ export function calculateHydraulics(input: HydraulicsInput) {
   const reportedIntervals =
     intervals?.map((interval) => {
       const slipVelocity =
-        input.cuttings && passage !== "blocked"
+        input.cuttings && passage !== "blocked" && interval.fixedLoss !== "bit"
           ? calculateSlipVelocity({
               ...input.cuttings,
               mudWeightPpg,
