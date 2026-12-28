@@ -9,6 +9,7 @@ import {
   pgEnum,
   pgTable,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -23,9 +24,11 @@ export const pit = pgTable(
   "pit",
   {
     ...id,
+    revision: uuid().defaultRandom().notNull(),
     sort_order: integer().notNull(),
 
     name: varchar({ length: 128 }).notNull().default("untitled"),
+    // Capacity and volume in bbl, mud weight in pcf.
     capacity: numeric({
       precision: 10,
       scale: 4,
@@ -64,7 +67,7 @@ export const pitReading = pgTable(
 
     status: pitStatus().notNull(),
 
-    is_onloop: boolean().notNull().default(false),
+    is_onloop: boolean(),
 
     pit_id: uuid().notNull(),
     mud_id: uuid(),
@@ -77,6 +80,9 @@ export const pitReading = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("pit_reading_current_unique")
+      .on(table.pit_id)
+      .where(sql`${table.snapshot_id} IS NULL`),
     foreignKey({
       columns: [table.pit_id, table.well_id],
       foreignColumns: [pit.id, pit.well_id],
@@ -89,6 +95,14 @@ export const pitReading = pgTable(
       columns: [table.snapshot_id, table.well_id],
       foreignColumns: [snapshot.id, snapshot.well_id],
     }),
+    check(
+      "pit_reading_route",
+      sql`${table.status} = 'active' OR ${table.is_onloop} IS FALSE`,
+    ),
+    check(
+      "pit_reading_mud",
+      sql`CASE WHEN ${table.status} = 'not mud' THEN ${table.mud_id} IS NULL ELSE coalesce(${table.volume},0) = 0 OR ${table.mud_id} IS NOT NULL END`,
+    ),
     check("pit_reading_volume_nonnegative", sql`${table.volume} >= 0`),
     check("pit_reading_mud_weight_nonnegative", sql`${table.mud_weight} >= 0`),
   ],

@@ -73,7 +73,10 @@ export function buildDocument(source: CurrentWell) {
       ...copy(row),
       revision: crypto.randomUUID(),
     })),
-    pits: source.pits.map(copy),
+    pits: source.pits.map((row) => ({
+      ...copy(row),
+      revision: crypto.randomUUID(),
+    })),
     muds: source.muds.map((row) => ({
       ...copy(row),
       revision: crypto.randomUUID(),

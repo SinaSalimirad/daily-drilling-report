@@ -1,17 +1,10 @@
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, type Transaction } from "../client";
-import {
-  inventory,
-  metadataProduct,
-  pit,
-  pitReading,
-  product,
-  snapshot,
-  well,
-} from "../schema";
+import { inventory, metadataProduct, product, snapshot, well } from "../schema";
 import { assemblyRepository } from "./assembly.repository";
 import { bitRepository } from "./bit.repository";
 import { mudRepository } from "./mud.repository";
+import { pitRepository } from "./pit.repository";
 import { pumpRepository } from "./pump.repository";
 import { wellboreRepository } from "./wellbore.repository";
 
@@ -53,18 +46,8 @@ async function current(tx: Transaction, well_id: string) {
     assembly: await assemblyRepository.list({ well_id }, tx),
     wellbores: await wellboreRepository.list(well_id, tx),
     ...(await pumpRepository.current(tx, well_id)),
-    pits: await tx
-      .select()
-      .from(pit)
-      .where(eq(pit.well_id, well_id))
-      .orderBy(pit.sort_order),
+    ...(await pitRepository.current(tx, well_id)),
     ...(await mudRepository.current(tx, well_id)),
-    pitReadings: await tx
-      .select()
-      .from(pitReading)
-      .where(
-        and(eq(pitReading.well_id, well_id), isNull(pitReading.snapshot_id)),
-      ),
   };
 }
 export type CurrentWell = NonNullable<Awaited<ReturnType<typeof current>>>;

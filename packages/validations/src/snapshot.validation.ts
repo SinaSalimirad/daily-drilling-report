@@ -10,7 +10,7 @@ import {
   createMudSchema,
   singleHydraulicsSample,
 } from "./mud.validation";
-import { createPitReadingSchema, createPitSchema } from "./pit.validation";
+import { createPitSchema, storedPitReadingSchema } from "./pit.validation";
 import { createPumpReadingSchema, createPumpSchema } from "./pump.validation";
 import { wellboreResponseSchema } from "./wellbore.validation";
 
@@ -60,8 +60,10 @@ export const snapshotDocumentSchema = z
       .omit({ snapshot_id: true })
       .extend(identity)
       .array(),
-    pits: createPitSchema.extend(identity).array(),
-    pitReadings: createPitReadingSchema
+    pits: createPitSchema
+      .extend({ ...identity, revision: z.uuid().optional() })
+      .array(),
+    pitReadings: storedPitReadingSchema
       .omit({ snapshot_id: true })
       .extend(identity)
       .array(),
