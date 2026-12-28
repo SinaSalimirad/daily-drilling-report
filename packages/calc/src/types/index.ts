@@ -1,6 +1,7 @@
 export type * from "./assembly.type";
 export type * from "./bit.type";
 export type * from "./circulation.type";
+export type * from "./ecd.type";
 export type * from "./inventory.type";
 export type * from "./mud.type";
 export type * from "./pit.type";

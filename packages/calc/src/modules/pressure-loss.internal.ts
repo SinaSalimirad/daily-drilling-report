@@ -53,3 +53,18 @@ export function pressureTotals(intervals: readonly Interval[] | null) {
     },
   };
 }
+
+// Wellbore geometry splits at casing bottoms before intersecting the string.
+// Never include losses below the shoe, or treat a missing boundary as zero.
+export function shoePressureLoss(
+  intervals: readonly { bottomFt: number; annular: Flow }[] | null,
+  shoeFt: Value,
+) {
+  if (!intervals || shoeFt === null) return null;
+  const last = intervals.findIndex((row) => row.bottomFt === shoeFt);
+  return last < 0
+    ? null
+    : sum(
+        intervals.slice(0, last + 1).map((row) => row.annular.pressureLossPsi),
+      );
+}

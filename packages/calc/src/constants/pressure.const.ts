@@ -17,3 +17,6 @@ export const FANNING_PRESSURE_DIVISOR = Number(
     (2 * kgM3PerPpg * mSecPerFtMin ** 2 * METERS_PER_FOOT)
   ).toFixed(4),
 );
+
+// Conventional field-unit hydrostatic pressure gradient (psi/ft per ppg).
+export const HYDROSTATIC_PSI_PER_FT_PPG = 0.052;

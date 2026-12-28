@@ -16,9 +16,14 @@ import type {
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
 import { calculateBitHydraulics } from "./bit.calc";
+import { ecdAtDepth } from "./ecd.calc";
 import { calculateFanningFrictionFactor } from "./friction.calc";
 import { calculatePressureBalance } from "./pressure-balance.calc";
-import { intervalPressure, pressureTotals } from "./pressure-loss.internal";
+import {
+  intervalPressure,
+  pressureTotals,
+  shoePressureLoss,
+} from "./pressure-loss.internal";
 import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
 import { finite, magnitude, round4, sum } from "./shared";
@@ -322,6 +327,28 @@ export function calculateHydraulics(input: HydraulicsInput) {
       ...pressureBalance.diagnostics.map((d) => `pressure:${d}`),
     );
 
+  const shoeFt = bore.toTotal
+    ? bore.toTotal.shoeFt
+    : (bore.toBit?.shoeFt ?? null);
+  const bitFt = finite(input.bitFt);
+  const atDepth = (depthFt: Value, lossPsi: Value) =>
+    ecdAtDepth(
+      depthFt,
+      finite(input.returnFt),
+      mudWeightPpg,
+      passage === "blocked" ? null : lossPsi,
+      pressureBalance?.correctionFactor ?? null,
+    );
+  const shoe =
+    shoeFt !== null && bitFt !== null && shoeFt <= bitFt && bore.toBit
+      ? atDepth(shoeFt, shoePressureLoss(intervals, shoeFt))
+      : null;
+
+  const td =
+    bore.toTotal && bore.toBit && bitFt === input.totalFt
+      ? atDepth(bitFt, annulus)
+      : null;
+
   // Apply the same SPP allocation to every unrounded interval.
   const reportedIntervals =
     intervals?.map((interval) => ({
@@ -342,6 +369,7 @@ export function calculateHydraulics(input: HydraulicsInput) {
     rheology,
     bit,
     intervals: reportedIntervals,
+    ecd: { shoe, td },
     pressureLoss,
     pressureBalance,
     annularBbl,

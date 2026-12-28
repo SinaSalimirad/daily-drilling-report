@@ -7,6 +7,7 @@ export {
 export * from "./modules/assembly.calc";
 export * from "./modules/bit.calc";
 export * from "./modules/circulation.calc";
+export * from "./modules/ecd.calc";
 export * from "./modules/friction.calc";
 export * from "./modules/mud.calc";
 export * from "./modules/pit.calc";
