@@ -1,5 +1,6 @@
 export * from "./assembly.schema";
 export * from "./bit.schema";
+export * from "./hydraulics.schema";
 export * from "./inventory.schema";
 export * from "./mud.schema";
 export * from "./nozzle.schema";

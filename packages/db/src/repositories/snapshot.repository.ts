@@ -3,6 +3,7 @@ import { db, type Transaction } from "../client";
 import { inventory, metadataProduct, product, snapshot, well } from "../schema";
 import { assemblyRepository } from "./assembly.repository";
 import { bitRepository } from "./bit.repository";
+import { hydraulicsRepository } from "./hydraulics.repository";
 import { mudRepository } from "./mud.repository";
 import { pitRepository } from "./pit.repository";
 import { pumpRepository } from "./pump.repository";
@@ -41,6 +42,7 @@ async function current(tx: Transaction, well_id: string) {
   return {
     well: owner,
     bit: await bitRepository.readBit(tx, well_id),
+    hydraulics: await hydraulicsRepository.find(well_id, tx),
     stock,
     metadata,
     assembly: await assemblyRepository.list({ well_id }, tx),

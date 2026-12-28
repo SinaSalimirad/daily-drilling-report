@@ -5,6 +5,7 @@ import {
 import { z } from "zod";
 import { assemblyGridSchema } from "./assembly.validation";
 import { snapshotBitSchema } from "./bit.validation";
+import { snapshotHydraulicsSchema } from "./hydraulics.validation";
 import {
   createMudPropertySchema,
   createMudSchema,
@@ -52,6 +53,7 @@ export const snapshotDocumentSchema = z
     well: z.strictObject({ ...identity, name: z.string() }),
     assembly: assemblyGridSchema,
     bit: snapshotBitSchema.nullable().default(null),
+    hydraulics: snapshotHydraulicsSchema.nullable().default(null),
     wellbores: wellboreResponseSchema.array(),
     pumps: createPumpSchema
       .extend({ ...identity, revision: z.uuid().optional() })

@@ -1,5 +1,6 @@
 export * from "./assembly.repository";
 export * from "./bit.repository";
+export * from "./hydraulics.repository";
 export * from "./mud.repository";
 export * from "./pit.repository";
 export * from "./pump.repository";

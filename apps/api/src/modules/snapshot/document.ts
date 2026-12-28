@@ -30,6 +30,9 @@ export function buildDocument(source: CurrentWell) {
   const assembly = serializeAssembly({ well_id: well.id }, source.assembly);
   return snapshotDocumentSchema.parse({
     version: 1,
+    hydraulics: source.hydraulics
+      ? { ...source.hydraulics, revision: crypto.randomUUID() }
+      : null,
     bit: bit
       ? {
           ...bit,
