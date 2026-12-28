@@ -34,6 +34,9 @@ export const hydraulicsRoutes = new Elysia({ prefix: "/hydraulics" })
     query: hydraulicsQuerySchema,
     response: hydraulicsResponseSchema,
   })
+  .get("/report", ({ query }) => hydraulicsService.report(query), {
+    query: hydraulicsQuerySchema,
+  })
   .put("/", ({ body }) => hydraulicsService.save(body), {
     body: saveHydraulicsSchema,
     response: hydraulicsResponseSchema,

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@daily-drilling-report/calc": "workspace:*",
     "@daily-drilling-report/db": "workspace:*",
     "@daily-drilling-report/validations": "workspace:*",
     "@elysia/openapi": "^1.4.17",

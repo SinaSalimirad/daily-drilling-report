@@ -19,12 +19,27 @@ const summary = {
 const match = (id: string, wellId: string) =>
   and(eq(snapshot.id, id), eq(snapshot.well_id, wellId));
 
-async function current(tx: Transaction, well_id: string) {
+async function currentHydraulics(tx: Transaction, well_id: string) {
   const [owner] = await tx
     .select({ id: well.id, name: well.name })
     .from(well)
     .where(eq(well.id, well_id));
   if (!owner) return;
+  return {
+    well: owner,
+    bit: await bitRepository.readBit(tx, well_id),
+    hydraulics: await hydraulicsRepository.find(well_id, tx),
+    assembly: await assemblyRepository.list({ well_id }, tx),
+    wellbores: await wellboreRepository.list(well_id, tx),
+    ...(await pumpRepository.current(tx, well_id)),
+    ...(await pitRepository.current(tx, well_id)),
+    ...(await mudRepository.current(tx, well_id)),
+  };
+}
+
+async function current(tx: Transaction, well_id: string) {
+  const source = await currentHydraulics(tx, well_id);
+  if (!source) return;
   const stock = await tx
     .select({ item: inventory, product })
     .from(inventory)
@@ -39,18 +54,7 @@ async function current(tx: Transaction, well_id: string) {
         stock.map((r) => r.product.id),
       ),
     );
-  return {
-    well: owner,
-    bit: await bitRepository.readBit(tx, well_id),
-    hydraulics: await hydraulicsRepository.find(well_id, tx),
-    stock,
-    metadata,
-    assembly: await assemblyRepository.list({ well_id }, tx),
-    wellbores: await wellboreRepository.list(well_id, tx),
-    ...(await pumpRepository.current(tx, well_id)),
-    ...(await pitRepository.current(tx, well_id)),
-    ...(await mudRepository.current(tx, well_id)),
-  };
+  return { ...source, stock, metadata };
 }
 export type CurrentWell = NonNullable<Awaited<ReturnType<typeof current>>>;
 type Header = Pick<
@@ -58,6 +62,12 @@ type Header = Pick<
   "well_id" | "date" | "report_no"
 >;
 export const snapshotRepository = {
+  currentHydraulics(wellId: string) {
+    return db.transaction((tx) => currentHydraulics(tx, wellId), {
+      isolationLevel: "repeatable read",
+      accessMode: "read only",
+    });
+  },
   list(wellId: string) {
     return db
       .select(summary)

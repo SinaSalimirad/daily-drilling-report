@@ -73,38 +73,44 @@ function replace(state: State, { well_id, versions, rows }: MudGrid) {
   return { muds, mudProperties };
 }
 
+async function loadMudState({
+  well_id,
+  snapshot_id,
+}: MudQuery): Promise<State> {
+  if (snapshot_id) {
+    const row = await snapshotRepository.find(snapshot_id, well_id);
+    if (!row?.document) throw new MudNotFound();
+    return readSnapshot(row.document, well_id);
+  }
+  const state = await mudRepository.find(well_id);
+  if (!state) throw new MudNotFound();
+  return state;
+}
+
+export function selectHydraulicsSample(samples: State["mudProperties"]) {
+  const sample = samples.find((row) => row.selected_for_hydraulics);
+  if (!sample) return null;
+  const { id, mud_id, mud_weight, rpm_600, rpm_300, rpm_100, rpm_3 } = sample;
+  return {
+    mud_id,
+    sample_id: id,
+    mudWeight: mud_weight ?? null,
+    densityUnit: "pcf" as const,
+    rheology: {
+      rpm_600: rpm_600 ?? null,
+      rpm_300: rpm_300 ?? null,
+      rpm_100: rpm_100 ?? null,
+      rpm_3: rpm_3 ?? null,
+    },
+  };
+}
+
 export const mudService = {
   async get(query: MudQuery) {
-    const { well_id, snapshot_id } = query;
-    if (snapshot_id) {
-      const row = await snapshotRepository.find(snapshot_id, well_id);
-      if (!row?.document) throw new MudNotFound();
-      return serialize(query, readSnapshot(row.document, well_id));
-    }
-    const state = await mudRepository.find(well_id);
-    if (!state) throw new MudNotFound();
-    return serialize(query, state);
+    return serialize(query, await loadMudState(query));
   },
   async hydraulics(query: MudQuery) {
-    const { rows } = await mudService.get(query);
-    for (const mud of rows) {
-      const sample = mud.samples.find((row) => row.selected_for_hydraulics);
-      if (!sample) continue;
-      const { id, mud_weight, rpm_600, rpm_300, rpm_100, rpm_3 } = sample;
-      return {
-        mud_id: mud.id,
-        sample_id: id,
-        mudWeight: mud_weight ?? null,
-        densityUnit: "pcf" as const,
-        rheology: {
-          rpm_600: rpm_600 ?? null,
-          rpm_300: rpm_300 ?? null,
-          rpm_100: rpm_100 ?? null,
-          rpm_3: rpm_3 ?? null,
-        },
-      };
-    }
-    return null;
+    return selectHydraulicsSample((await loadMudState(query)).mudProperties);
   },
   async save(input: MudGrid) {
     const { well_id, snapshot_id } = input;

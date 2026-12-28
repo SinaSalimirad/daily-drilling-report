@@ -7,12 +7,35 @@ import type {
   HydraulicsQuery,
   SaveHydraulics,
 } from "@daily-drilling-report/validations";
+import { serializeAssembly } from "../assembly/service";
 import { editSnapshot, readSnapshot } from "../snapshot/service";
+import { calculateWellReport } from "./report";
 
 export class HydraulicsNotFound extends Error {}
 export class HydraulicsConflict extends Error {}
 
 export const hydraulicsService = {
+  async report({ well_id, snapshot_id }: HydraulicsQuery) {
+    if (snapshot_id) {
+      const row = await snapshotRepository.find(snapshot_id, well_id);
+      if (!row?.document) throw new HydraulicsNotFound();
+      return calculateWellReport(
+        readSnapshot(row.document, well_id),
+        snapshot_id,
+      );
+    }
+    const current = await snapshotRepository.currentHydraulics(well_id);
+    if (!current) throw new HydraulicsNotFound();
+    return calculateWellReport(
+      {
+        ...current,
+        hydraulics: current.hydraulics ?? null,
+        assembly: serializeAssembly({ well_id }, current.assembly),
+        wellbores: current.wellbores.map((row) => row.section),
+      },
+      null,
+    );
+  },
   async get({ well_id, snapshot_id }: HydraulicsQuery) {
     if (snapshot_id) {
       const row = await snapshotRepository.find(snapshot_id, well_id);
