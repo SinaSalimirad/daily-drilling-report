@@ -18,6 +18,19 @@ export type Passage = "blocked" | "unknown" | "open";
 
 export type InsertedString = { parts: InsertedPart[]; passage: Passage };
 
+export type CuttingsInput = {
+  diameterIn: Input;
+  thicknessIn: Input;
+  specificGravity: Input;
+};
+
+export type SlipVelocityInput = CuttingsInput & {
+  mudWeightPpg: Input;
+  flowRegime: FlowRegime | null;
+  na: Input;
+  ka: Input;
+};
+
 export type HydraulicsInput = Flow &
   BoreInput &
   Omit<AssemblyInput, "diameterUnit"> & {
@@ -25,6 +38,7 @@ export type HydraulicsInput = Flow &
     rheology?: PowerLawRheologyInput | null;
     bit?: BitInput | null;
     equipmentLosses?: EquipmentLosses | null;
+    cuttings?: CuttingsInput | null;
     mudWeight?: Input;
     densityUnit?: DensityUnit;
   };

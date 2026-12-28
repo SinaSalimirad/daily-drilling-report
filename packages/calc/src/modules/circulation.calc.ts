@@ -27,6 +27,7 @@ import {
 import { calculateReynolds } from "./reynolds.calc";
 import { calculatePowerLawRheology } from "./rheology.calc";
 import { finite, magnitude, round4, sum } from "./shared";
+import { calculateSlipVelocity } from "./slip-velocity.calc";
 import { ppg, units } from "./units";
 import {
   calculateAnnularEffectiveViscosity,
@@ -351,12 +352,31 @@ export function calculateHydraulics(input: HydraulicsInput) {
 
   // Apply the same SPP allocation to every unrounded interval.
   const reportedIntervals =
-    intervals?.map((interval) => ({
-      ...interval,
-      internal:
-        interval.internal && reportedFlow(interval.internal, pressureBalance),
-      annular: reportedFlow(interval.annular, pressureBalance),
-    })) ?? null;
+    intervals?.map((interval) => {
+      const slipVelocity =
+        input.cuttings && passage !== "blocked"
+          ? calculateSlipVelocity({
+              ...input.cuttings,
+              mudWeightPpg,
+              flowRegime: interval.annular.flowRegime,
+              na: rheology?.na,
+              ka: rheology?.ka,
+            })
+          : null;
+      if (slipVelocity)
+        diagnostics.push(
+          ...slipVelocity.diagnostics.map((reason) => `slip:${reason}`),
+        );
+      return {
+        ...interval,
+        internal:
+          interval.internal && reportedFlow(interval.internal, pressureBalance),
+        annular: {
+          ...reportedFlow(interval.annular, pressureBalance),
+          slipVelocity,
+        },
+      };
+    }) ?? null;
   const circulation = calculateCirculation({
     ...input,
     passage,

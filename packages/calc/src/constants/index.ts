@@ -5,4 +5,5 @@ export * from "./pressure.const";
 export * from "./pump.const";
 export * from "./reynolds.const";
 export * from "./rheology.const";
+export * from "./slip-velocity.const";
 export * from "./units.const";
