@@ -8,13 +8,12 @@ import {
   pit,
   pitReading,
   product,
-  pump,
-  pumpReading,
   snapshot,
   well,
 } from "../schema";
 import { assemblyRepository } from "./assembly.repository";
 import { bitRepository } from "./bit.repository";
+import { pumpRepository } from "./pump.repository";
 import { wellboreRepository } from "./wellbore.repository";
 
 const summary = {
@@ -54,23 +53,13 @@ async function current(tx: Transaction, well_id: string) {
     metadata,
     assembly: await assemblyRepository.list({ well_id }, tx),
     wellbores: await wellboreRepository.list(well_id, tx),
-    pumps: await tx
-      .select()
-      .from(pump)
-      .where(eq(pump.well_id, well_id))
-      .orderBy(pump.sort_order),
+    ...(await pumpRepository.current(tx, well_id)),
     pits: await tx
       .select()
       .from(pit)
       .where(eq(pit.well_id, well_id))
       .orderBy(pit.sort_order),
     muds: await tx.select().from(mud).where(eq(mud.well_id, well_id)),
-    pumpReadings: await tx
-      .select()
-      .from(pumpReading)
-      .where(
-        and(eq(pumpReading.well_id, well_id), isNull(pumpReading.snapshot_id)),
-      ),
     pitReadings: await tx
       .select()
       .from(pitReading)

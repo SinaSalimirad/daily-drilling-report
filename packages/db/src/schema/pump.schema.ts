@@ -1,12 +1,14 @@
 import { MAX_PUMP_EFFICIENCY_PERCENT } from "@daily-drilling-report/constants";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   integer,
   numeric,
   pgTable,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -18,8 +20,12 @@ export const pump = pgTable(
   "pump",
   {
     ...id,
+    revision: uuid().defaultRandom().notNull(),
+    // null means routing is unknown, even when SPM is zero.
+    routed: boolean(),
     sort_order: integer().notNull(),
     model: varchar({ length: 128 }),
+    // Inches
     stroke_length: numeric({
       precision: 7,
       scale: 4,
@@ -49,6 +55,7 @@ export const pumpReading = pgTable(
       mode: "number",
     }).notNull(),
 
+    // Inches
     liner_diameter: numeric({
       precision: 7,
       scale: 4,
@@ -65,6 +72,9 @@ export const pumpReading = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("pump_reading_current_unique")
+      .on(table.pump_id)
+      .where(sql`${table.snapshot_id} IS NULL`),
     foreignKey({
       columns: [table.pump_id, table.well_id],
       foreignColumns: [pump.id, pump.well_id],

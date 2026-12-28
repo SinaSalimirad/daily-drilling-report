@@ -69,7 +69,10 @@ export function buildDocument(source: CurrentWell) {
         planned_wellbore_id: planned?.id ?? null,
       };
     }),
-    pumps: source.pumps.map(copy),
+    pumps: source.pumps.map((row) => ({
+      ...copy(row),
+      revision: crypto.randomUUID(),
+    })),
     pits: source.pits.map(copy),
     muds: source.muds.map(copy),
     pumpReadings: source.pumpReadings.map((row) => ({

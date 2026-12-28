@@ -57,6 +57,13 @@
       "when": 1798435943765,
       "tag": "0007_bit_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798436661766,
+      "tag": "0008_pump_readings",
+      "breakpoints": true
     }
   ]
 }

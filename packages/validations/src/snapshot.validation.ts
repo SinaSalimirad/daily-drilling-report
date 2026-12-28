@@ -49,7 +49,9 @@ export const snapshotDocumentSchema = z
     assembly: assemblyGridSchema,
     bit: snapshotBitSchema.nullable().default(null),
     wellbores: wellboreResponseSchema.array(),
-    pumps: createPumpSchema.extend(identity).array(),
+    pumps: createPumpSchema
+      .extend({ ...identity, revision: z.uuid().optional() })
+      .array(),
     pumpReadings: createPumpReadingSchema
       .omit({ snapshot_id: true })
       .extend(identity)
