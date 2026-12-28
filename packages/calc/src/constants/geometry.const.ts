@@ -6,3 +6,6 @@ export const VOLUME_FACTOR = 1029.4;
 export const VELOCITY_FACTOR = Number(
   ((4 * CUBIC_INCHES_PER_GALLON) / (12 * Math.PI)).toFixed(4),
 );
+
+/** ROP in ft/h, bit diameter in inches and flow in gpm yield cuttings volume percent. */
+export const CUTTINGS_CONCENTRATION_DIVISOR = 14.71;

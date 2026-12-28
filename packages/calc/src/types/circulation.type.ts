@@ -31,6 +31,15 @@ export type SlipVelocityInput = CuttingsInput & {
   ka: Input;
 };
 
+export type CuttingsTransportInput = {
+  annularVelocityFtMin: Input;
+  slipVelocityFtMin: Input;
+  lengthFt: Input;
+  flowGpm: Input;
+  bitDiameterIn: Input;
+  ropFtHr: Input;
+};
+
 export type HydraulicsInput = Flow &
   BoreInput &
   Omit<AssemblyInput, "diameterUnit"> & {
@@ -39,6 +48,7 @@ export type HydraulicsInput = Flow &
     bit?: BitInput | null;
     equipmentLosses?: EquipmentLosses | null;
     cuttings?: CuttingsInput | null;
+    ropFtHr?: Input;
     mudWeight?: Input;
     densityUnit?: DensityUnit;
   };

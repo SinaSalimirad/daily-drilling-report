@@ -16,7 +16,8 @@ import type {
 } from "../types";
 import { calculateAssembly } from "./assembly.calc";
 import { calculateBitHydraulics } from "./bit.calc";
-import { ecdAtDepth } from "./ecd.calc";
+import { calculateCuttingsTransport } from "./cuttings-transport.calc";
+import { calculateEffectiveMudWeight, ecdAtDepth } from "./ecd.calc";
 import { calculateFanningFrictionFactor } from "./friction.calc";
 import { calculatePressureBalance } from "./pressure-balance.calc";
 import {
@@ -332,23 +333,21 @@ export function calculateHydraulics(input: HydraulicsInput) {
     ? bore.toTotal.shoeFt
     : (bore.toBit?.shoeFt ?? null);
   const bitFt = finite(input.bitFt);
-  const atDepth = (depthFt: Value, lossPsi: Value) =>
+  const atBottom = bore.toTotal && bore.toBit && bitFt === input.totalFt;
+  const shoeDepth =
+    shoeFt !== null && bitFt !== null && shoeFt <= bitFt && bore.toBit
+      ? shoeFt
+      : null;
+  const shoeLoss = shoePressureLoss(intervals, shoeDepth);
+  const tdDepth = atBottom ? bitFt : null;
+  const atDepth = (depthFt: Value, lossPsi: Value, weightPpg = mudWeightPpg) =>
     ecdAtDepth(
       depthFt,
       finite(input.returnFt),
-      mudWeightPpg,
+      weightPpg,
       passage === "blocked" ? null : lossPsi,
       pressureBalance?.correctionFactor ?? null,
     );
-  const shoe =
-    shoeFt !== null && bitFt !== null && shoeFt <= bitFt && bore.toBit
-      ? atDepth(shoeFt, shoePressureLoss(intervals, shoeFt))
-      : null;
-
-  const td =
-    bore.toTotal && bore.toBit && bitFt === input.totalFt
-      ? atDepth(bitFt, annulus)
-      : null;
 
   // Apply the same SPP allocation to every unrounded interval.
   const reportedIntervals =
@@ -367,6 +366,22 @@ export function calculateHydraulics(input: HydraulicsInput) {
         diagnostics.push(
           ...slipVelocity.diagnostics.map((reason) => `slip:${reason}`),
         );
+      const cuttingsTransport = slipVelocity
+        ? calculateCuttingsTransport({
+            annularVelocityFtMin: interval.annular.ftMin,
+            slipVelocityFtMin: slipVelocity.ftMin,
+            lengthFt: interval.lengthFt,
+            flowGpm: q,
+            bitDiameterIn: input.bit?.bitDiameterIn,
+            ropFtHr: atBottom ? input.ropFtHr : null,
+          })
+        : null;
+      if (cuttingsTransport)
+        diagnostics.push(
+          ...cuttingsTransport.diagnostics.map(
+            (reason) => `transport:${reason}`,
+          ),
+        );
       return {
         ...interval,
         internal:
@@ -374,9 +389,44 @@ export function calculateHydraulics(input: HydraulicsInput) {
         annular: {
           ...reportedFlow(interval.annular, pressureBalance),
           slipVelocity,
+          cuttingsTransport,
         },
       };
     }) ?? null;
+  function correctedAtDepth(depthFt: Value, lossPsi: Value) {
+    if (
+      !atBottom ||
+      depthFt === null ||
+      lossPsi === null ||
+      passage === "blocked"
+    )
+      return null;
+    const mixture = calculateEffectiveMudWeight({
+      mudWeightPpg,
+      cuttingSpecificGravity: input.cuttings?.specificGravity,
+      returnFt: input.returnFt,
+      depthFt,
+      intervals: reportedIntervals,
+    });
+    if (!mixture) return null;
+    const corrected = atDepth(depthFt, lossPsi, mixture.effectiveMudWeightPpg);
+    if (!corrected) return null;
+    return {
+      ...corrected,
+      concentrationPercent: round4(mixture.concentrationPercent),
+      effectiveMudWeightPpg: round4(mixture.effectiveMudWeightPpg),
+    };
+  }
+
+  // Sum before rounding interval times. One stalled or unknown interval breaks the return path.
+  const cuttingsMinutes = reportedIntervals?.length
+    ? sum(
+        reportedIntervals.map(({ lengthFt, annular }) => {
+          const speed = annular.cuttingsTransport?.ftMin;
+          return speed != null && speed > 0 ? lengthFt / speed : null;
+        }),
+      )
+    : null;
   const circulation = calculateCirculation({
     ...input,
     passage,
@@ -389,7 +439,13 @@ export function calculateHydraulics(input: HydraulicsInput) {
     rheology,
     bit,
     intervals: reportedIntervals,
-    ecd: { shoe, td },
+    cuttingsTravelMinutes:
+      cuttingsMinutes === null ? null : round4(cuttingsMinutes),
+    ecd: { shoe: atDepth(shoeDepth, shoeLoss), td: atDepth(tdDepth, annulus) },
+    correctedEcd: {
+      shoe: correctedAtDepth(shoeDepth, shoeLoss),
+      td: correctedAtDepth(tdDepth, annulus),
+    },
     pressureLoss,
     pressureBalance,
     annularBbl,
