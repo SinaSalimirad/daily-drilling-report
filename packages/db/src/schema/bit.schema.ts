@@ -12,6 +12,7 @@ export const bit = pgTable(
       .notNull()
       .unique()
       .references(() => assemblyGrid.id, { onDelete: "cascade" }),
+    revision: uuid().notNull().defaultRandom(),
     bit_type: varchar({ length: 128 }),
     diameter_in: numeric({ precision: 7, scale: 4, mode: "number" }).notNull(),
     discharge_coefficient: numeric({ precision: 8, scale: 6, mode: "number" })

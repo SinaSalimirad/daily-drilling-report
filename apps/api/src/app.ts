@@ -1,6 +1,7 @@
 import openapi from "@elysia/openapi";
 import { Elysia } from "elysia";
 import { assemblyRoutes } from "./modules/assembly";
+import { bitRoutes } from "./modules/bit";
 import { snapshotRoutes } from "./modules/snapshot";
 import { wellRoutes } from "./modules/well";
 import { wellboreRoutes } from "./modules/wellbore";
@@ -12,6 +13,7 @@ export const app = new Elysia()
   .get("/health", () => ({ status: "ok" }))
   .use(wellRoutes)
   .use(assemblyRoutes)
+  .use(bitRoutes)
   .use(snapshotRoutes)
   .use(wellboreRoutes);
 

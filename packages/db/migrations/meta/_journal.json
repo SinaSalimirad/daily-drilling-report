@@ -50,6 +50,13 @@
       "when": 1798435051125,
       "tag": "0006_bit_nozzle",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798435943765,
+      "tag": "0007_bit_revision",
+      "breakpoints": true
     }
   ]
 }

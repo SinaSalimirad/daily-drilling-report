@@ -2,8 +2,6 @@ import { snapshotRepository } from "@daily-drilling-report/db";
 import {
   assemblyGridSchema,
   createSnapshotSchema,
-  type SnapshotDocument,
-  snapshotDocumentSchema,
   snapshotParamsSchema,
   snapshotQuerySchema,
   wellboreGridSchema,
@@ -11,26 +9,11 @@ import {
 import { Elysia, status } from "elysia";
 import { buildDocument, editSections, ReportConflict } from "./document";
 
-function read(document: unknown, wellId: string) {
-  const parsed = snapshotDocumentSchema.parse(document);
-  if (parsed.well.id !== wellId) throw Error("Invalid report owner");
-  return parsed;
-}
+import { editSnapshot, readSnapshot } from "./service";
+
 const missing = () => status(404, { message: "Report unavailable" });
 const conflict = () =>
   status(409, { message: "Report changed or already exists" });
-async function edit(
-  id: string,
-  wellId: string,
-  change: (doc: SnapshotDocument) => void,
-) {
-  return snapshotRepository.edit(id, wellId, (value) => {
-    const doc = read(value, wellId);
-    change(doc);
-    return snapshotDocumentSchema.parse(doc);
-  });
-}
-
 export const snapshotRoutes = new Elysia({ prefix: "/snapshots" })
   .error({ ReportConflict })
   .onError(({ code, error }) => {
@@ -67,14 +50,14 @@ export const snapshotRoutes = new Elysia({ prefix: "/snapshots" })
     async ({ params, query }) => {
       const row = await snapshotRepository.find(params.id, query.well_id);
       if (!row?.document) return missing();
-      return read(row.document, query.well_id);
+      return readSnapshot(row.document, query.well_id);
     },
     { params: snapshotParamsSchema, query: snapshotQuerySchema },
   )
   .put(
     "/:id/assembly",
     async ({ params, body }) => {
-      const result = await edit(params.id, body.well_id, (doc) => {
+      const result = await editSnapshot(params.id, body.well_id, (doc) => {
         if (body.revision !== doc.assembly.revision) throw new ReportConflict();
         doc.assembly = { ...body, revision: crypto.randomUUID() };
       });
@@ -85,7 +68,7 @@ export const snapshotRoutes = new Elysia({ prefix: "/snapshots" })
   .put(
     "/:id/wellbores",
     async ({ params, body }) => {
-      const result = await edit(params.id, body.well_id, (doc) => {
+      const result = await editSnapshot(params.id, body.well_id, (doc) => {
         doc.wellbores = editSections(doc.wellbores, body);
       });
       return result?.wellbores ?? missing();

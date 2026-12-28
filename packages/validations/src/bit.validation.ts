@@ -30,9 +30,8 @@ const fields = z.strictObject({
 });
 
 // Array order defines nozzle order. A known area takes precedence in calc.
-export const createBitSchema = fields
+export const bitSettingsSchema = fields
   .extend({
-    grid_id: z.uuid(),
     nozzles: group.array().default([]),
   })
   .refine((row) => row.known_tfa_in2 != null || row.nozzles.length > 0, {
@@ -40,9 +39,27 @@ export const createBitSchema = fields
     message: "Supply a known flow area or at least one nozzle group.",
   });
 
+export const createBitSchema = bitSettingsSchema.safeExtend({
+  grid_id: z.uuid(),
+});
+
+export const bitQuerySchema = z.strictObject({
+  well_id: z.uuid(),
+  snapshot_id: z.uuid().optional(),
+});
+export const saveBitSchema = bitQuerySchema.extend({
+  revision: z.uuid().nullable(),
+  bit: bitSettingsSchema,
+});
+export const deleteBitSchema = bitQuerySchema.extend({ revision: z.uuid() });
+export type BitQuery = z.infer<typeof bitQuerySchema>;
+export type SaveBit = z.infer<typeof saveBitSchema>;
+export type DeleteBit = z.infer<typeof deleteBitSchema>;
+
 export const snapshotBitSchema = fields
   .extend({
     id: z.uuid(),
+    revision: z.uuid().optional(),
     nozzles: group.extend({ id: z.uuid() }).array(),
   })
   .refine(
@@ -53,3 +70,8 @@ export const snapshotBitSchema = fields
 
 export type CreateBit = z.infer<typeof createBitSchema>;
 export type CreateNozzle = z.infer<typeof createNozzleSchema>;
+
+export const bitResponseSchema = z.strictObject({
+  bit: snapshotBitSchema.safeExtend({ revision: z.uuid() }).nullable(),
+});
+export type BitResponse = z.infer<typeof bitResponseSchema>;

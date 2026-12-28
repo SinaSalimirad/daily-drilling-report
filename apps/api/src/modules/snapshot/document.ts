@@ -34,6 +34,7 @@ export function buildDocument(source: CurrentWell) {
       ? {
           ...bit,
           id: copyId(bit.id),
+          revision: crypto.randomUUID(),
           nozzles: bit.nozzles.map((group) => ({
             ...group,
             id: copyId(group.id),
