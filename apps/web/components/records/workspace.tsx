@@ -30,15 +30,9 @@ export function Workspace({
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-        {well && (
-          <strong
-            className={cn(
-              "truncate rounded-md border bg-background px-3 py-1.5 text-sm text-emerald-900",
-              report && "border-amber-200 bg-amber-50 text-amber-950",
-            )}
-          >
-            {well.name}
-            {report && ` · Report #${report.report_no} · ${report.date}`}
+        {well && report && (
+          <strong className="truncate rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-950">
+            Report #{report.report_no} · {report.date}
           </strong>
         )}
       </header>

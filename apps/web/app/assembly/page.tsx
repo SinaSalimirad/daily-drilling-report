@@ -3,8 +3,9 @@ import { assemblyToolSchema } from "@daily-drilling-report/validations";
 import { arrayMove } from "@dnd-kit/sortable";
 import { ChevronRight, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
+import { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { pasteRows } from "@/app/wellbore/_lib/grid";
-import { identify, Metrics, Schematic } from "@/components/equipment/geometry";
+import { identify, Metrics } from "@/components/equipment/geometry";
 import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
 import { gridStyles } from "@/components/grid-styles";
@@ -16,6 +17,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useEquipment } from "@/hooks/use-equipment";
 import { fmt, preview, toolName } from "@/lib/equipment";
 import type { Part, Scope, Tool } from "@/types/equipment.type";
+import { AssemblySchematic } from "./_components/assembly-schematic";
 import {
   Calculated,
   GeometryColumns,
@@ -28,7 +30,7 @@ import {
   Dimensions,
   fieldId,
 } from "./_components/dimensions";
-import { newPart, partErrors } from "./_lib/model";
+import { newPart, partErrors, surfacePositions } from "./_lib/model";
 
 export default function AssemblyPage() {
   return <Workspace assembly Editor={Editor} />;
@@ -36,6 +38,7 @@ export default function AssemblyPage() {
 
 function Editor(scope: Scope) {
   const { wellId } = scope;
+  const sections = useSections(wellId);
   const {
     importLegacy,
     value: tools,
@@ -127,9 +130,10 @@ function Editor(scope: Scope) {
   const active =
     current?.parts.find((p) => p.id === selected)?.id ?? current?.id ?? "";
   const result = preview(equipment, wellId).assembly;
+  const positions = surfacePositions(result.tools);
   const item =
     result.tools.find((t) => t.id === active) ??
-    result.positions.find((p) => p.id === active);
+    positions.find((p) => p.id === active);
   const [missingAtSave, setMissingAtSave] = useState<Set<string>>(new Set());
   const errors = tools.flatMap((tool, i) => {
     const detailed = tool.parts.length > 0;
@@ -184,7 +188,6 @@ function Editor(scope: Scope) {
     expand(t.id);
     const first = {
       ...newPart(),
-      name: toolName(t.tool),
       length: t.length,
       od: t.od,
       bore: t.bore,
@@ -244,7 +247,7 @@ function Editor(scope: Scope) {
                 ? `Components of tool ${parentIndex + 1}`
                 : "Assembly tools"
             }
-            className={gridStyles.table}
+            className={`${gridStyles.table} [&_tr:focus-within]:bg-emerald-50`}
           >
             <GeometryColumns nested={!!parent} />
             {!parent && (
@@ -425,7 +428,7 @@ function Editor(scope: Scope) {
         data={tools.length && !errors.length ? result.configured : null}
         length="Assembly length"
       />
-      <div className={gridStyles.layout}>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <article className={gridStyles.panel} inert={actions.busy}>
             {importLegacy && (
@@ -492,30 +495,29 @@ function Editor(scope: Scope) {
                 {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
                 {checked.size} selected
               </span>
-              {tools.length > 0 && result.topFt !== null && (
+              {positions.length > 0 && (
                 <span>
-                  Top MD <b>{fmt(result.topFt)} ft</b> · Bottom MD{" "}
-                  <b>{fmt(result.positions.at(-1)?.bottomFt)} ft</b>
+                  Preview · Top MD <b>0 ft</b> · Bottom MD{" "}
+                  <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
                 </span>
               )}
             </footer>
           </article>
           {item && <Metrics title={identify(tools, active)} data={item} />}
-          {result.partiallyInserted && (
-            <p className="text-sm text-amber-800">
-              Only {fmt(result.inserted?.lengthFt)} ft of the assembly is below
-              the return depth.
-            </p>
-          )}
         </div>
-        <Schematic
-          parts={result.positions}
+        <AssemblySchematic
+          parts={positions}
+          sections={sections.data}
+          failed={sections.isError}
           tools={tools}
           active={active}
           choose={(id) => {
             const parent = tools.find((t) => t.parts.some((p) => p.id === id));
             if (parent) expand(parent.id);
             select(id);
+            requestAnimationFrame(() =>
+              document.getElementById(fieldId(id, "length"))?.focus(),
+            );
           }}
         />
       </div>

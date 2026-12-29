@@ -29,22 +29,15 @@ export function Workspace({
   const grid = id ? query.data?.assembly : current.data;
   return (
     <section className="min-w-0 flex-1 space-y-5 bg-zinc-50 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {assembly ? "Bottom hole assembly" : "Drill string"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {assembly
-              ? "Arrange tools from surface to bit. Use detailed geometry to define individual components."
-              : "Operating depths and submerged intervals from the saved assembly."}
-          </p>
-        </div>
-        {well && (
-          <strong className="truncate rounded-md border bg-background px-3 py-1.5 text-sm text-emerald-900">
-            {id ? query.data?.well.name : well.name}
-          </strong>
-        )}
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {assembly ? "Bottom hole assembly" : "Drill string"}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {assembly
+            ? "Arrange tools from surface to bit. Use detailed geometry to define individual components."
+            : "Operating depths and submerged intervals from the saved assembly."}
+        </p>
       </header>
       {well && grid ? (
         <Editor key={storage} wellId={well.id} storage={storage} grid={grid} />

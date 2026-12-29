@@ -85,7 +85,7 @@ export function Sections(props: GridProps) {
     )
     .find(Boolean);
   return (
-    <div className={gridStyles.layout}>
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
       <article
         inert={busy}
         className={gridStyles.panel}
@@ -131,11 +131,14 @@ export function Sections(props: GridProps) {
           </p>
         )}
         <SortableRows ids={rows.map((row) => row.id)} move={move}>
-          <Table aria-label="Wellbore sections" className={gridStyles.table}>
+          <Table
+            aria-label="Wellbore sections"
+            className={`${gridStyles.table} min-w-[888px]! [&_input]:h-10`}
+          >
             <colgroup>
               <col className="w-12" />
               <col className="w-9" />
-              <col className="w-48" />
+              <col className="w-44" />
               <col span={9} />
             </colgroup>
             <TableHeader className={gridStyles.header}>
@@ -182,7 +185,7 @@ export function Sections(props: GridProps) {
                 ))}
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="[&_tr:focus-within]:bg-emerald-50">
               {table.getRowModel().rows.map((row) => {
                 const { index } = row;
                 return (

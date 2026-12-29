@@ -6,6 +6,8 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Cog,
+  Settings,
   Settings2,
 } from "lucide-react";
 import Link from "next/link";
@@ -140,7 +142,7 @@ export function AppHeader() {
                   <Button variant="ghost" size="icon" aria-label="Settings" />
                 }
               >
-                <Settings2 aria-hidden="true" />
+                <Settings aria-hidden="true" />
               </PopoverTrigger>
               <PopoverContent sideOffset={8} align="end" className="w-52 p-3">
                 <PopoverTitle>Settings</PopoverTitle>

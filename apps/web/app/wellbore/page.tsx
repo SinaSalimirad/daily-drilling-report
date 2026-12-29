@@ -12,20 +12,13 @@ export default function WellborePage() {
   const query = useSections(well?.id ?? "");
   return (
     <section className="min-w-0 flex-1 space-y-5 bg-zinc-50 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Wellbore geometry
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Actual and planned sections · Measured depth from surface
-          </p>
-        </div>
-        {well && (
-          <strong className="max-w-full truncate rounded-md border bg-background px-3 py-1.5 text-sm text-emerald-900">
-            {snapshot.id ? snapshot.query.data?.well.name : well.name}
-          </strong>
-        )}
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Wellbore geometry
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Actual and planned sections · Measured depth from surface
+        </p>
       </header>
       {well && query.data ? (
         <Sections
