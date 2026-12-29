@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 type Props<T extends string> = {
   id?: string;
   name: string;
-  value: T;
+  value: T | null;
+  placeholder?: string;
+  invalid?: boolean;
   options: readonly T[];
   label: (value: T) => string;
   description?: (value: T) => string;
@@ -23,11 +25,14 @@ export function GridSelect<T extends string>({
   id,
   name,
   value,
+  placeholder,
+  invalid,
   options,
   label,
   description,
   onChange,
 }: Props<T>) {
+  const display = value === null ? placeholder : label(value);
   return (
     <Select
       required
@@ -39,14 +44,15 @@ export function GridSelect<T extends string>({
       <SelectTrigger
         id={id}
         aria-label={name}
-        title={label(value)}
+        title={display}
+        aria-invalid={invalid}
         className={cn(
           gridStyles.select,
           "hover:bg-emerald-50 aria-expanded:bg-emerald-50 aria-expanded:text-emerald-950",
         )}
       >
-        <SelectValue className="min-w-0">
-          <span className="truncate">{label(value)}</span>
+        <SelectValue className="min-w-0" placeholder={placeholder}>
+          <span className="truncate">{display}</span>
         </SelectValue>
       </SelectTrigger>
       <SelectContent

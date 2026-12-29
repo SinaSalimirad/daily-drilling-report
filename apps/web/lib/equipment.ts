@@ -5,7 +5,7 @@ import {
 import { assemblySectionSchema } from "@daily-drilling-report/validations";
 import { label } from "@/app/wellbore/_lib/grid";
 import { numeric } from "@/app/wellbore/_lib/model";
-import type { Equipment, Part, Tool } from "@/types/equipment.type";
+import type { Equipment, Part, ToolKind } from "@/types/equipment.type";
 
 const defaults = {
   bit: "",
@@ -16,7 +16,7 @@ const defaults = {
   pressure: "",
 };
 export const blank: Equipment = { assembly: [], operating: defaults };
-export const toolName = (tool: Tool["tool"]) =>
+export const toolName = (tool: ToolKind) =>
   tool === "mwd" || tool === "lwd" ? tool.toUpperCase() : label(tool);
 export const fmt = (n: number | null | undefined) =>
   n == null || !Number.isFinite(n)
@@ -91,20 +91,28 @@ export function preview(
     totalFt: read("total"),
     returnFt: read("start"),
     uniformPipe: { outer_diameter: read("od"), inner_diameter: read("bore") },
-    assemblies: assembly.map((t, i) => ({
-      id: t.id,
-      sort_order: i + 1,
-      tool: t.tool,
-      mode: t.parts.length ? "detailed" : "simple",
-      ...dimensions(t),
-    })),
+    assemblies: assembly.flatMap((t, i) =>
+      t.tool === null
+        ? []
+        : [
+            {
+              id: t.id,
+              sort_order: i + 1,
+              tool: t.tool,
+              mode: t.parts.length ? "detailed" : "simple",
+              ...dimensions(t),
+            },
+          ],
+    ),
     assemblySections: assembly.flatMap((t) =>
-      t.parts.map((p, i) => ({
-        id: p.id,
-        assembly_id: t.id,
-        sort_order: i + 1,
-        ...dimensions(p),
-      })),
+      t.tool === null
+        ? []
+        : t.parts.map((p, i) => ({
+            id: p.id,
+            assembly_id: t.id,
+            sort_order: i + 1,
+            ...dimensions(p),
+          })),
     ),
     loopGpm: null,
     onLoopBbl: null,

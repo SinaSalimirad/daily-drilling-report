@@ -67,6 +67,7 @@ export function SortableRow({
   kind = "section",
   number = index + 1,
   selected,
+  activeColor,
   activate,
   move,
   children,
@@ -76,6 +77,7 @@ export function SortableRow({
   kind?: string;
   number?: string | number;
   selected: boolean;
+  activeColor?: string;
   activate?: (id: string) => void;
   move: Move;
   children: ReactNode;
@@ -92,7 +94,12 @@ export function SortableRow({
   return (
     <TableRow
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+        backgroundColor: activeColor ? `${activeColor}19` : undefined,
+        boxShadow: activeColor ? `inset 3px 0 ${activeColor}` : undefined,
+      }}
       data-state={selected ? "selected" : undefined}
       data-dragging={isDragging || undefined}
       onFocus={() => activate?.(id)}

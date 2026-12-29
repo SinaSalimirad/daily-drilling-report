@@ -47,7 +47,9 @@ export function GeometryHeader({
   onSelectAll: (checked: boolean) => void;
 }) {
   return (
-    <TableHeader className={gridStyles.header}>
+    <TableHeader
+      className={`${gridStyles.header} @max-[850px]:block @max-[850px]:[&_tr:first-child]:flex @max-[850px]:[&_tr:last-child]:hidden @max-[850px]:[&_th:nth-child(n+5)]:hidden @max-[850px]:[&_th]:flex @max-[850px]:[&_th]:items-center @max-[850px]:[&_th:first-child]:w-14 @max-[850px]:[&_th:nth-child(2)]:w-9 @max-[850px]:[&_th:nth-child(3)]:w-8`}
+    >
       <TableRow>
         <TableHead rowSpan={2} />
         <TableHead rowSpan={2} className="px-0">
@@ -63,7 +65,7 @@ export function GeometryHeader({
         <TableHead rowSpan={2} className="text-left!">
           Tool type
           <Star />
-          <span className={gridStyles.unit}>
+          <span className={`${gridStyles.unit} @max-[850px]:hidden`}>
             Component name
             <Star />
           </span>
@@ -111,14 +113,21 @@ export function GeometryHeader({
 export function Calculated({
   data,
 }: {
-  data: Result["assembly"]["configured"];
+  data?: Result["assembly"]["configured"];
 }) {
-  return volumes.map(([key]) => (
+  return volumes.map(([key, title]) => (
     <TableCell
       key={key}
-      className={cn(gridStyles.cell, gridStyles.secondaryCell, "tabular-nums")}
+      className={cn(
+        gridStyles.cell,
+        gridStyles.secondaryCell,
+        "tabular-nums @max-[850px]:w-1/3 @max-[850px]:py-1",
+      )}
     >
-      {fmt(data[key])}
+      <span className="hidden text-[11px] text-muted-foreground @max-[850px]:block">
+        {title} (bbl)
+      </span>
+      {fmt(data?.[key])}
     </TableCell>
   ));
 }

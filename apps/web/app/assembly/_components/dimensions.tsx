@@ -56,8 +56,19 @@ export function Dimensions({
       <TableCell
         key={key}
         colSpan={key === "name" ? 2 : 1}
-        className={cn(gridStyles.cell, error && "bg-red-50")}
+        className={cn(
+          gridStyles.cell,
+          key === "name"
+            ? "@max-[850px]:w-[calc(100%-124px)]"
+            : "@max-[850px]:w-1/3",
+          error && "bg-red-50",
+        )}
       >
+        {key !== "name" && (
+          <span className="hidden text-[11px] text-muted-foreground @max-[850px]:block">
+            {labels[key]} ({key === "length" ? "ft" : "in"})
+          </span>
+        )}
         <Input
           value={row[key]}
           required={key !== "bore"}
@@ -104,8 +115,14 @@ export function Combined({ parts }: { parts: Part[] }) {
   return [values.length, values.od, values.bore].map((v, i) => (
     <TableCell
       key={fields[i + 1]}
-      className={cn(gridStyles.cell, "tabular-nums")}
+      className={cn(
+        gridStyles.cell,
+        "tabular-nums @max-[850px]:w-1/3 @max-[850px]:py-2",
+      )}
     >
+      <span className="hidden text-[11px] text-muted-foreground @max-[850px]:block">
+        {labels[fields[i + 1]]} ({i === 0 ? "ft" : "in"})
+      </span>
       {v === "Varies" ? v : fmt(numeric(v))}
     </TableCell>
   ));

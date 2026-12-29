@@ -5,7 +5,8 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { pasteRows } from "@/app/wellbore/_lib/grid";
-import { identify, Metrics } from "@/components/equipment/geometry";
+import { Metrics } from "@/components/equipment/geometry";
+import { toolColors } from "@/components/equipment/tool-body";
 import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
 import { gridStyles } from "@/components/grid-styles";
@@ -130,14 +131,25 @@ function Editor(scope: Scope) {
   const active =
     current?.parts.find((p) => p.id === selected)?.id ?? current?.id ?? "";
   const result = preview(equipment, wellId).assembly;
-  const positions = surfacePositions(result.tools);
-  const item =
-    result.tools.find((t) => t.id === active) ??
-    positions.find((p) => p.id === active);
+  const byId = new Map(result.tools.map((t) => [t.id, t]));
+  // A row without a tool type has no position yet. Do not shift later tools up.
+  const firstUnselected = tools.findIndex((t) => t.tool === null);
+  const positions = surfacePositions(
+    firstUnselected < 0 ? result.tools : result.tools.slice(0, firstUnselected),
+  );
+  function choose(id: string) {
+    const parent = tools.find((t) => t.parts.some((p) => p.id === id));
+    const group = tools.find((t) => t.id === id && t.parts.length);
+    if (parent || group) expand(parent?.id ?? id);
+    select(id);
+    requestAnimationFrame(() =>
+      document.getElementById(fieldId(id, group ? "type" : "length"))?.focus(),
+    );
+  }
   const [missingAtSave, setMissingAtSave] = useState<Set<string>>(new Set());
   const errors = tools.flatMap((tool, i) => {
     const detailed = tool.parts.length > 0;
-    return (detailed ? tool.parts : [tool]).flatMap((row, j) => {
+    const issuesByRow = (detailed ? tool.parts : [tool]).flatMap((row, j) => {
       const issues = partErrors(row, detailed);
       const number = detailed ? `${i + 1}.${j + 1}` : String(i + 1);
       return columns.flatMap(({ id: key, label }) => {
@@ -155,6 +167,15 @@ function Editor(scope: Scope) {
           : [];
       });
     });
+    if (tool.tool === null)
+      issuesByRow.unshift({
+        id: fieldId(tool.id, "type"),
+        missing: true,
+        toolId: tool.id,
+        rowId: tool.id,
+        message: `Row ${i + 1} · Tool type — Select a tool.`,
+      });
+    return issuesByRow;
   });
   const visibleErrors = new Map(
     errors
@@ -209,10 +230,7 @@ function Editor(scope: Scope) {
   }
   function grid(parentIndex?: number) {
     const parent = parentIndex === undefined ? undefined : tools[parentIndex];
-    const metrics =
-      parentIndex === undefined
-        ? result.tools
-        : result.tools[parentIndex].parts;
+    const metrics = parent ? byId.get(parent.id)?.parts : undefined;
     const rows = parent ? parent.parts : tools;
     const kind = parent ? "component" : "tool";
     function update(next: Part[], group?: string) {
@@ -234,7 +252,7 @@ function Editor(scope: Scope) {
     function add() {
       const row = newPart();
       if (parent) replace({ ...parent, parts: [...parent.parts, row] });
-      else commit([...tools, { ...row, tool: "drill_collar", parts: [] }]);
+      else commit([...tools, { ...row, tool: null, parts: [] }]);
       clearSelection();
       select(row.id);
     }
@@ -247,7 +265,7 @@ function Editor(scope: Scope) {
                 ? `Components of tool ${parentIndex + 1}`
                 : "Assembly tools"
             }
-            className={`${gridStyles.table} [&_tr:focus-within]:bg-emerald-50`}
+            className="@max-[850px]:block @max-[850px]:[&_colgroup]:hidden @max-[850px]:[&_tbody]:block @max-[850px]:[&_tbody>tr]:flex @max-[850px]:[&_tbody>tr]:flex-wrap @max-[850px]:[&_tbody>tr]:items-center @max-[850px]:[&_td:first-child]:w-14 @max-[850px]:[&_td:nth-child(2)]:w-9 @max-[850px]:[&_td:nth-child(3)]:w-8 @max-[850px]:[&_td:only-child]:w-full! table-fixed border-separate border-spacing-0 text-[13px] [&_tr:focus-within]:bg-emerald-50 [&_th]:whitespace-normal [&_td]:min-w-0 [&_td]:whitespace-normal [&_td]:wrap-anywhere"
           >
             <GeometryColumns nested={!!parent} />
             {!parent && (
@@ -277,6 +295,14 @@ function Editor(scope: Scope) {
                       kind={kind}
                       number={number}
                       selected={checked.has(r.id)}
+                      activeColor={
+                        current?.tool &&
+                        (r.id === active ||
+                          r.id === current.id ||
+                          parent?.id === active)
+                          ? toolColors[current.tool]
+                          : undefined
+                      }
                       activate={select}
                       move={move}
                     >
@@ -316,18 +342,25 @@ function Editor(scope: Scope) {
                       </TableCell>
                       {tool && (
                         <>
-                          <TableCell className="p-0">
+                          <TableCell className="p-0 @max-[850px]:w-[calc(100%-236px)] @max-[410px]:w-[calc(100%-124px)]">
                             <GridSelect
+                              id={fieldId(tool.id, "type")}
                               name={`Tool type ${i + 1}`}
                               options={assemblyToolSchema.options}
                               value={tool.tool}
+                              placeholder="Select tool"
+                              invalid={visibleErrors.has(
+                                fieldId(tool.id, "type"),
+                              )}
                               label={toolName}
                               onChange={(value) =>
                                 replace({ ...tool, tool: value })
                               }
                             />
                           </TableCell>
-                          <TableCell className={gridStyles.cell}>
+                          <TableCell
+                            className={`${gridStyles.cell} @max-[850px]:w-28 @max-[410px]:w-full`}
+                          >
                             <GridSelect
                               name={`Geometry ${i + 1}`}
                               value={tool.parts.length ? "Detailed" : "Simple"}
@@ -379,7 +412,9 @@ function Editor(scope: Scope) {
                           }
                         />
                       )}
-                      <Calculated data={metrics[i]} />
+                      <Calculated
+                        data={parent ? metrics?.[i] : byId.get(r.id)}
+                      />
                     </SortableRow>
                     {open && (
                       <TableRow>
@@ -430,7 +465,10 @@ function Editor(scope: Scope) {
       />
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
-          <article className={gridStyles.panel} inert={actions.busy}>
+          <article
+            className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs @container"
+            inert={actions.busy}
+          >
             {importLegacy && (
               <Button
                 className="m-2"
@@ -495,7 +533,7 @@ function Editor(scope: Scope) {
                 {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
                 {checked.size} selected
               </span>
-              {positions.length > 0 && (
+              {positions.length > 0 && firstUnselected < 0 && (
                 <span>
                   Preview · Top MD <b>0 ft</b> · Bottom MD{" "}
                   <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
@@ -503,7 +541,6 @@ function Editor(scope: Scope) {
               )}
             </footer>
           </article>
-          {item && <Metrics title={identify(tools, active)} data={item} />}
         </div>
         <AssemblySchematic
           parts={positions}
@@ -511,14 +548,7 @@ function Editor(scope: Scope) {
           failed={sections.isError}
           tools={tools}
           active={active}
-          choose={(id) => {
-            const parent = tools.find((t) => t.parts.some((p) => p.id === id));
-            if (parent) expand(parent.id);
-            select(id);
-            requestAnimationFrame(() =>
-              document.getElementById(fieldId(id, "length"))?.focus(),
-            );
-          }}
+          choose={choose}
         />
       </div>
     </>

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { buildDocument } from "../../../apps/api/src/modules/snapshot/document";
 import { closeDb, db, type Transaction } from "../src/client";
 import { snapshotRepository } from "../src/repositories";
@@ -33,27 +34,29 @@ async function reports(tx: Transaction, w: DemoWell) {
 async function seed() {
   if (!process.env.DATABASE_URL)
     throw Error("Set DATABASE_URL before running db:seed.");
-  const created = await db.transaction(async (tx) => {
-    const names: string[] = [];
+  console.warn(
+    "Resetting all application data, including users, wells and daily reports.",
+  );
+  await db.transaction(async (tx) => {
+    // Explicit scope keeps migration history and unrelated tables intact.
+    // Avoid CASCADE so unexpected dependencies fail the transaction.
+    await tx.execute(sql`
+      TRUNCATE TABLE
+        "user", organization, project, product, metadata_product, inventory,
+        well, wellbore, planned_wellbore, snapshot,
+        assembly_grid, assembly, assembly_section, bit, nozzle, hydraulics,
+        pump, pump_reading, mud, mud_property, pit, pit_reading
+      RESTART IDENTITY
+    `);
     for (const w of wells) {
-      const inserted = await tx
-        .insert(well)
-        .values({ id: w.id, name: w.name })
-        .onConflictDoNothing({ target: well.id })
-        .returning({ id: well.id });
-      if (!inserted.length) continue;
+      await tx.insert(well).values({ id: w.id, name: w.name });
       await geometry(tx, w);
       await pumps(tx, w);
       await fluids(tx, w);
       await reports(tx, w);
-      names.push(w.name);
     }
-    return names;
   });
-  for (const name of created) console.log("Created", name);
-  console.log(
-    `Demo wells · ${created.length} added · ${wells.length - created.length} already present`,
-  );
+  for (const w of wells) console.log("Created", w.name);
 }
 
 try {

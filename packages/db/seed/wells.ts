@@ -1,7 +1,7 @@
 import type { Transaction } from "../src/client";
 import * as schema from "../src/schema";
 
-// Stable IDs make repeat runs independent of edits to well names.
+// Keep the same well IDs across resets for the web app’s well selector.
 export const wells = [
   {
     id: "dd000001-15ce-4270-8ff0-6230baea51f1",
@@ -44,97 +44,111 @@ function operating(w: DemoWell) {
   };
 }
 
+async function wellbore(tx: Transaction, w: DemoWell) {
+  // Type, bottom MD, planned TD, hole size, casing OD, bore ID, weight, grade.
+  const sections = [
+    ["conductor", 400, 400, 36, 30, 28, 310, "B"],
+    ["surface_casing", 1500, 1550, 26, 20, 18.73, 133, "K-55"],
+    ["intermediate_casing", 3000, 2950, 17.5, 16, 15.01, 84, "N-80"],
+    ["intermediate_liner", 4200, 4250, 14.75, 13.375, 12.415, 68, "N-80"],
+    ["production_casing", 5300, 5300, 12.25, 11.75, 10.88, 54, "P-110"],
+    ["production_liner", 6200, 6250, 10.625, 9.625, 8.835, 40, "P-110"],
+    ["open_hole", w.total, w.total + 100, 8.5, null, 8.5, null, null],
+  ] as const;
+  const plans = sections.map(([, , section_td, section_size, casing_size]) => ({
+    id: crypto.randomUUID(),
+    section_td,
+    section_size,
+    casing_size,
+  }));
+  await tx.insert(schema.plannedWellbore).values(plans);
+  await tx.insert(schema.wellbore).values(
+    sections.map(
+      (
+        [
+          section_type,
+          bottom_md,
+          ,
+          ,
+          outer_diameter,
+          inner_diameter,
+          linear_weight,
+          grade,
+        ],
+        i,
+      ) => ({
+        well_id: w.id,
+        sort_order: i + 1,
+        section_type,
+        top_md: i === 0 ? 0 : sections[i - 1][1],
+        bottom_md,
+        outer_diameter,
+        inner_diameter,
+        linear_weight,
+        grade,
+        planned_wellbore_id: plans[i].id,
+      }),
+    ),
+  );
+}
+
 export async function geometry(tx: Transaction, w: DemoWell) {
+  await wellbore(tx, w);
   const well_id = w.id;
-  const shoe = 6200;
-  const planId = crypto.randomUUID();
-  await tx.insert(schema.plannedWellbore).values({
-    id: planId,
-    section_size: 14.75,
-    casing_size: 10.75,
-    section_td: 6250,
-  });
-  await tx.insert(schema.wellbore).values([
-    {
-      well_id,
-      sort_order: 1,
-      section_type: "surface_casing",
-      top_md: 0,
-      bottom_md: 1500,
-      outer_diameter: 13.375,
-      inner_diameter: 12.415,
-      grade: "K-55",
-      linear_weight: 68,
-    },
-    {
-      well_id,
-      sort_order: 2,
-      section_type: "intermediate_casing",
-      top_md: 1500,
-      bottom_md: shoe,
-      outer_diameter: 10.75,
-      inner_diameter: 10.05,
-      grade: "N-80",
-      linear_weight: 40.5,
-      planned_wellbore_id: planId,
-    },
-    {
-      well_id,
-      sort_order: 3,
-      section_type: "open_hole",
-      top_md: shoe,
-      bottom_md: w.total,
-      inner_diameter: 8.5,
-    },
-  ]);
   const grid_id = crypto.randomUUID();
   await tx
     .insert(schema.assemblyGrid)
     .values({ id: grid_id, well_id, operating: operating(w) });
-  const assembly_id = crypto.randomUUID();
-  await tx.insert(schema.assembly).values([
+
+  // Surface to bit. Keep every SVG visible in the first well, with detailed
+  // collars in the other wells to exercise component editing.
+  const collar = [
     {
-      grid_id,
-      tool: "heavy_weight_drill_pipe",
-      sort_order: 1,
-      length: 690,
-      outer_diameter: 5,
-      inner_diameter: 3,
-    },
-    {
-      grid_id,
-      id: assembly_id,
-      tool: "drill_collar",
-      mode: "detailed",
-      sort_order: 2,
-    },
-    {
-      grid_id,
-      tool: "mud_motor",
-      sort_order: 3,
-      length: 25,
-      outer_diameter: 6.75,
-      inner_diameter: 3,
-    },
-  ]);
-  await tx.insert(schema.assemblySection).values([
-    {
-      assembly_id,
-      sort_order: 1,
       name: "Standard collar",
       length: 390,
       outer_diameter: 6.5,
       inner_diameter: 2.875,
     },
     {
-      assembly_id,
-      sort_order: 2,
       name: "Non-magnetic collar",
       length: 95,
       outer_diameter: 6.75,
       inner_diameter: 2.75,
     },
-  ]);
+  ];
+  const collarLength = collar.reduce((sum, c) => sum + c.length, 0);
+  // Tool, length (ft), OD and ID (in).
+  const lower = [
+    ["heavy_weight_drill_pipe", 690, 5, 3],
+    ["drill_collar", collarLength, 6.5, 2.875],
+    ["crossover_sub", 3, 6.5, 2.75],
+    ["drilling_jar", 32, 6.5, 2.75],
+    ["mwd", 27, 6.75, 2.5],
+    ["lwd", 35, 6.75, 2.5],
+    ["stabilizer", 6, 8.25, 2.75],
+    ["reamer", 8, 8.375, 2.5],
+    ["mud_motor", 25, 6.75, 3],
+    ["float_sub", 3, 6.5, 2.25],
+    ["other", 5, 6.25, 2.5],
+    ["bit_sub", 3, 6.5, 2.25],
+    ["drill_bit", 1, 8.5, 2],
+  ] as const;
+  const pipeLength = w.bit - lower.reduce((sum, [, length]) => sum + length, 0);
+  const tools = [["drill_pipe", pipeLength, 5, 4.276], ...lower] as const;
+  const assembly_id = crypto.randomUUID();
+  const detailed = w.id !== wells[0].id;
+  await tx.insert(schema.assembly).values(
+    tools.map(([tool, length, outer_diameter, inner_diameter], i) => {
+      const base = { grid_id, sort_order: i + 1, tool };
+      return detailed && tool === "drill_collar"
+        ? { ...base, id: assembly_id, mode: "detailed" as const }
+        : { ...base, length, outer_diameter, inner_diameter };
+    }),
+  );
+  if (detailed)
+    await tx
+      .insert(schema.assemblySection)
+      .values(collar.map((c, i) => ({ ...c, assembly_id, sort_order: i + 1 })));
   const bit_id = crypto.randomUUID();
   await tx.insert(schema.bit).values({
     id: bit_id,

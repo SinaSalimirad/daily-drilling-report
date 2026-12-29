@@ -8,7 +8,8 @@ export type Part = {
   od: string;
   bore: string;
 };
-export type Tool = Part & { tool: Assembly["tool"]; parts: Part[] };
+export type ToolKind = Assembly["tool"];
+export type Tool = Part & { tool: ToolKind | null; parts: Part[] };
 export type Equipment = { assembly: Tool[]; operating: Operating };
 export type Operating = Record<
   "bit" | "total" | "start" | "od" | "bore" | "pressure",

@@ -55,7 +55,7 @@ export function Metrics({
 }
 export function identify(tools: Tool[], id: string) {
   for (const t of tools) {
-    if (t.id === id) return toolName(t.tool);
+    if (t.id === id) return t.tool ? toolName(t.tool) : "Select tool";
     const part = t.parts.find((p) => p.id === id);
     if (part) return part.name || "Component";
   }
