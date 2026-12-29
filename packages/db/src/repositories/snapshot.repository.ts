@@ -62,6 +62,7 @@ type Header = Pick<
   "well_id" | "date" | "report_no"
 >;
 export const snapshotRepository = {
+  current,
   currentHydraulics(wellId: string) {
     return db.transaction((tx) => currentHydraulics(tx, wellId), {
       isolationLevel: "repeatable read",

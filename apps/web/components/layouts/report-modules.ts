@@ -1,5 +1,6 @@
 import {
   Activity,
+  Aperture,
   Boxes,
   ChartSpline,
   Cylinder,
@@ -7,6 +8,7 @@ import {
   Droplets,
   FlaskConical,
   Gauge,
+  GaugeCircle,
   Layers,
   ListChecks,
   Ruler,
@@ -73,6 +75,19 @@ export const moduleGroups = [
           "Pipe OD",
           "Pipe ID",
           "Standpipe pressure",
+        ],
+      },
+      {
+        slug: "bit",
+        name: "Bit & nozzles",
+        icon: Aperture,
+        description: "Nominal diameter, discharge coefficient and flow area",
+        fields: [
+          "Bit type",
+          "Diameter",
+          "Discharge coefficient",
+          "Known TFA",
+          "Nozzle groups",
         ],
       },
       {
@@ -150,6 +165,18 @@ export const moduleGroups = [
           "Internal volume",
           "Steel displacement",
           "Closed displacement",
+        ],
+      },
+      {
+        slug: "hydraulics",
+        name: "Hydraulics",
+        icon: GaugeCircle,
+        description: "Pressure losses, circulating density and hole cleaning",
+        fields: [
+          "Standpipe pressure",
+          "ECD",
+          "Bit hydraulics",
+          "Cuttings transport",
         ],
       },
       {

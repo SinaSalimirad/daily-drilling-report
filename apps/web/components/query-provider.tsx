@@ -19,7 +19,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
         },
       }),
     });
-    for (const key of ["equipment-draft", "wellbore-draft"])
+    for (const key of ["equipment-draft", "wellbore-draft", "record-draft"])
       client.setQueryDefaults([key], { gcTime: Infinity });
     return client;
   });

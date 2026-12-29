@@ -92,6 +92,13 @@
       "when": 1798439045461,
       "tag": "0012_hydraulics_inputs",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798482066767,
+      "tag": "0013_friendly_pandemic",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ export const ribbonTabs: RibbonTab[] = [
       {
         label: "Equipment",
         large: ["assembly", "drill-string"],
-        compact: ["pumps", "pump-readings"],
+        compact: ["bit", "pumps", "pump-readings"],
       },
       {
         label: "Drilling fluids",
@@ -17,7 +17,7 @@ export const ribbonTabs: RibbonTab[] = [
       },
       {
         label: "Calculations",
-        large: ["circulation"],
+        large: ["hydraulics", "circulation"],
         compact: ["geometry", "inventory", "rheology"],
       },
     ],
@@ -35,10 +35,10 @@ export const ribbonTabs: RibbonTab[] = [
     groups: [
       {
         label: "Drill string",
-        large: ["assembly", "drill-string", "geometry"],
+        large: ["assembly", "drill-string", "bit", "geometry"],
       },
       { label: "Pump system", large: ["pumps", "pump-readings"] },
-      { label: "Hydraulics", large: ["circulation"] },
+      { label: "Hydraulics", large: ["hydraulics", "circulation"] },
     ],
   },
   {
@@ -52,7 +52,7 @@ export const ribbonTabs: RibbonTab[] = [
         label: "Surface storage",
         large: ["pits", "pit-readings", "inventory"],
       },
-      { label: "Hydraulics", large: ["circulation"] },
+      { label: "Hydraulics", large: ["hydraulics", "circulation"] },
     ],
   },
   {
@@ -65,7 +65,7 @@ export const ribbonTabs: RibbonTab[] = [
       },
       {
         label: "Flow",
-        large: ["circulation"],
+        large: ["hydraulics", "circulation"],
         compact: ["pump-readings", "pit-readings"],
       },
       {

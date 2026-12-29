@@ -50,10 +50,11 @@ export function ReportRibbon() {
     moduleGroups.find((group) =>
       group.modules.some((item) => path === `/${item.slug}`),
     )?.name ?? "Home";
+  const [initialTab] = useState(currentTab);
   const Toggle = collapsed ? ChevronDown : ChevronUp;
   return (
     <nav aria-label="Report modules">
-      <Tabs defaultValue={currentTab} className="w-full gap-0">
+      <Tabs defaultValue={initialTab} className="w-full gap-0">
         <div className="flex items-end pr-2">
           <FileMenu />
           <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">

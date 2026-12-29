@@ -76,7 +76,7 @@ export function SortableRow({
   kind?: string;
   number?: string | number;
   selected: boolean;
-  activate: (id: string) => void;
+  activate?: (id: string) => void;
   move: Move;
   children: ReactNode;
 }) {
@@ -95,8 +95,8 @@ export function SortableRow({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-state={selected ? "selected" : undefined}
       data-dragging={isDragging || undefined}
-      onFocus={() => activate(id)}
-      onPointerDown={() => activate(id)}
+      onFocus={() => activate?.(id)}
+      onPointerDown={() => activate?.(id)}
       className="data-[state=selected]:bg-emerald-50 data-dragging:relative data-dragging:z-5 data-dragging:bg-emerald-50 data-dragging:shadow-md motion-reduce:transition-none! [&>td]:border-b"
     >
       <TableCell className="p-0">

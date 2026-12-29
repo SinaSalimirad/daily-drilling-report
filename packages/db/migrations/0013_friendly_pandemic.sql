@@ -1,0 +1,1 @@
+ALTER TABLE "mud" ALTER COLUMN "sort_order" DROP DEFAULT;
