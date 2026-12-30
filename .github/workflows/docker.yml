@@ -1,0 +1,73 @@
+name: Docker
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db:2
+      COMPOSE_PROJECT_NAME: ddr-ci
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+      POSTGRES_DB: ci
+      POSTGRES_PORT: "0"
+      NGINX_PORT: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          tags: ddr-ci-api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Build web
+        id: web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          load: true
+          tags: ddr-ci-web:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Smoke test through Nginx
+        run: |
+          docker compose up -d --wait --wait-timeout 120 --no-build
+          base="http://$(docker compose port nginx 80)"
+          curl -fsS --retry 3 "$base/" -o /dev/null
+          curl -fsS --retry 3 "$base/api/health" | jq -e '.status == "ok"'
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down --volumes
+      - name: Install Trivy
+        id: trivy
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: bash .github/scripts/install-scanner.sh trivy
+      - name: Scan API image
+        if: ${{ !cancelled() && steps.trivy.outcome == 'success' }}
+        run: trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --no-progress --exit-code 1 ddr-ci-api:latest
+      - name: Scan web image
+        if: ${{ !cancelled() && steps.trivy.outcome == 'success' }}
+        run: trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --no-progress --exit-code 1 ddr-ci-web:latest

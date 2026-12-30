@@ -11,7 +11,7 @@ COPY tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/api/src ./apps/api/src
 
-RUN bun build apps/api/src/index.ts --target=bun --outfile=server.js
+RUN bun run --cwd apps/api build
 
 FROM oven/bun:1.5.0-slim AS runtime
 WORKDIR /app
@@ -20,7 +20,7 @@ ENV NODE_ENV=production PORT=3001
 
 RUN mkdir logs && chown bun:bun logs
 
-COPY --from=build /app/server.js ./
+COPY --from=build /app/apps/api/dist/server.js ./
 
 USER bun
 

@@ -6,9 +6,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Cog,
   Settings,
-  Settings2,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

@@ -27,8 +27,7 @@ type Issue = {
   divisor?: number | bigint;
 };
 type Checked<T> =
-  | { success: true; data: T }
-  | { success: false; error: { issues: Issue[] } };
+  { success: true; data: T } | { success: false; error: { issues: Issue[] } };
 
 export function useRecordEditor<T, P, S>(
   scope: Scope,

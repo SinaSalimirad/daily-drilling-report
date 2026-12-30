@@ -1,0 +1,52 @@
+name: Database
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check for missing Drizzle migrations
+        run: |
+          bun run db:generate
+          if [[ -n "$(git status --porcelain -- packages/db/migrations)" ]]; then
+            git status --short -- packages/db/migrations
+            echo "::error::Generate and commit the missing migrations."
+            exit 1
+          fi
+      # db:seed resets application tables. Only use this job's disposable service.
+      - name: Apply migrations and seed the temporary database
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/ci
+        run: |
+          bun run db:migrate
+          bun run db:seed

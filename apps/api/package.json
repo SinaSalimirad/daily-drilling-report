@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "bun --env-file=../../.env --env-file=.env --watch src/index.ts",
+    "build": "bun build src/index.ts --target=bun --outfile=dist/server.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
