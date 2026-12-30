@@ -36,10 +36,10 @@
   },
   "devDependencies": {
     "@daily-drilling-report/api": "workspace:*",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.5"
   }
 }
