@@ -37,7 +37,7 @@ function Circulation({ scope }: { scope: Scope }) {
       )}
       <Results
         title="Travel times"
-        link={["/pump-readings", "Pump readings"]}
+        link={["/pumps", "View pumps"]}
         empty="No travel data."
         columns={[
           ["Path"],

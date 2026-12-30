@@ -8,7 +8,7 @@ export const ribbonTabs: RibbonTab[] = [
       {
         label: "Equipment",
         large: ["assembly"],
-        compact: ["pumps", "pump-readings"],
+        compact: ["pumps"],
       },
       {
         label: "Drilling fluids",
@@ -37,7 +37,7 @@ export const ribbonTabs: RibbonTab[] = [
         label: "Drill string",
         large: ["assembly", "geometry"],
       },
-      { label: "Pump system", large: ["pumps", "pump-readings"] },
+      { label: "Pump system", large: ["pumps"] },
       { label: "Hydraulics", large: ["hydraulics", "circulation"] },
     ],
   },
@@ -66,7 +66,7 @@ export const ribbonTabs: RibbonTab[] = [
       {
         label: "Flow",
         large: ["hydraulics", "circulation"],
-        compact: ["pump-readings", "pit-readings"],
+        compact: ["pumps", "pit-readings"],
       },
       {
         label: "Mud",

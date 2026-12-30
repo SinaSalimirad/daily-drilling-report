@@ -5,7 +5,6 @@ import {
   pumpGridSchema,
 } from "@daily-drilling-report/validations";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { numeric } from "@/app/wellbore/_lib/model";
 import { RecordGrid } from "@/components/records/grid";
 import { Results } from "@/components/records/results";
@@ -53,15 +52,7 @@ function payload(row: Row) {
       : null,
   };
 }
-function PumpTable({
-  scope,
-  data,
-  readings,
-}: {
-  scope: Scope;
-  data: PumpResponse;
-  readings: boolean;
-}) {
+function PumpTable({ scope, data }: { scope: Scope; data: PumpResponse }) {
   const initial: Row[] = data.rows.map((r) => ({
     key: r.id,
     id: r.id,
@@ -83,7 +74,6 @@ function PumpTable({
     ),
   );
   const rows = editor.value;
-  const hasReadings = rows.some((row) => payload(row).reading !== null);
   const context = { ...scope, snapshot_id: scope.snapshot_id ?? null };
   const result = calculatePumps({
     ...context,
@@ -113,7 +103,7 @@ function PumpTable({
         ]}
       />
       <RecordGrid<Row>
-        title={readings ? "Pump readings" : "Triplex pumps"}
+        title="Triplex pumps"
         item="pump"
         editor={editor}
         rows={rows}
@@ -121,7 +111,7 @@ function PumpTable({
         create={create}
         groups={[
           {
-            name: "Pump",
+            name: "Pump setup",
             columns: [
               { title: "Model", input: "model", text: true, width: 182 },
               {
@@ -131,6 +121,11 @@ function PumpTable({
                 unit: "in",
                 required: true,
               },
+            ],
+          },
+          {
+            name: "Operating readings",
+            columns: [
               {
                 title: "Routing",
                 width: 155,
@@ -146,17 +141,11 @@ function PumpTable({
                   />
                 ),
               },
-            ],
-          },
-          {
-            name: "Reading · optional",
-            columns: [
               {
                 title: "Liner diameter",
                 unit: "in",
                 input: "liner",
                 field: "reading.liner_diameter",
-                required: hasReadings,
                 width: 130,
               },
               {
@@ -164,7 +153,6 @@ function PumpTable({
                 unit: "%",
                 input: "efficiency",
                 field: "reading.efficiency_percent",
-                required: hasReadings,
               },
               {
                 title: "Speed",
@@ -176,7 +164,7 @@ function PumpTable({
             ],
           },
           {
-            name: "Calculated",
+            name: "Calculated output",
             columns: [
               {
                 title: "Output",
@@ -191,25 +179,18 @@ function PumpTable({
             ],
           },
         ]}
-        footer={
-          <Link
-            className="font-medium text-emerald-800 hover:underline"
-            href={readings ? "/pumps" : "/pump-readings"}
-          >
-            {readings ? "Pump setup" : "View pump readings"} →
-          </Link>
-        }
       />
       <p className="text-xs text-muted-foreground">
         Leave all reading fields blank to store a pump without a reading. Liner
         and efficiency are required together. Zero speed means stopped.
       </p>
-      {readings && !!rows.length && (
+      {rows.length > 0 && (
         <Results
           title="Pump output"
           link={["/circulation", "View circulation"]}
           columns={[
             ["Pump"],
+            ["Loop status"],
             ["Theoretical", "gal/stk"],
             ["Delivered", "gal/stk"],
             ["Output", "bbl/min"],
@@ -220,6 +201,15 @@ function PumpTable({
             id: p.id,
             cells: [
               `${i + 1} · ${rows[i].model || "Pump"}`,
+              p.routed === false
+                ? "Disconnected"
+                : p.routed === null
+                  ? "Routing unknown"
+                  : p.spm === 0
+                    ? "Stopped"
+                    : p.gpm === null
+                      ? "Incomplete reading"
+                      : "Running",
               p.theoreticalGalPerStroke,
               p.galPerStroke,
               p.bblMin,
@@ -244,25 +234,21 @@ function PumpTable({
   );
 }
 
-function PumpData({ scope, readings }: { scope: Scope; readings: boolean }) {
+function PumpData({ scope }: { scope: Scope }) {
   const query = useQuery(pumps.query(scope));
   return query.data ? (
-    <PumpTable scope={scope} data={query.data} readings={readings} />
+    <PumpTable scope={scope} data={query.data} />
   ) : (
     <Loading query={query} />
   );
 }
-export function PumpWorkspace({ readings = false }: { readings?: boolean }) {
+export function PumpWorkspace() {
   return (
     <Workspace
-      title={readings ? "Pump readings" : "Pumps"}
-      description={
-        readings
-          ? "Review individual outputs and each pump’s contribution to the loop."
-          : "Configure triplex pumps, routing and optional readings."
-      }
+      title="Pumps"
+      description="Configure triplex pumps, enter operating readings and review flow into the circulation loop."
     >
-      {(scope) => <PumpData scope={scope} readings={readings} />}
+      {(scope) => <PumpData scope={scope} />}
     </Workspace>
   );
 }
