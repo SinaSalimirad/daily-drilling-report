@@ -1,87 +1,35 @@
 "use client";
-import { calculatePits } from "@daily-drilling-report/calc";
 import {
   type MudResponse,
   type PitResponse,
   pitGridSchema,
-  pitStatusSchema,
 } from "@daily-drilling-report/validations";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { label } from "@/app/wellbore/_lib/grid";
-import { numeric } from "@/app/wellbore/_lib/model";
+import { MudManagement } from "@/app/mud/_components/muds";
 import { GridSelect } from "@/components/grid-select";
 import { RecordGrid } from "@/components/records/grid";
 import { Routing } from "@/components/records/routing";
-import { Loading, Summary, Workspace } from "@/components/records/workspace";
+import { Loading, Workspace } from "@/components/records/workspace";
 import { useRecordEditor } from "@/hooks/use-record-editor";
 import { fmt } from "@/lib/equipment";
 import { muds, pits, type Scope } from "@/lib/records";
 
-const PIT_STATUS = pitStatusSchema.options;
-type Row = {
-  key: string;
-  id?: string;
-  name: string;
-  capacity: string;
-  status: (typeof PIT_STATUS)[number] | "";
-  mud: string;
-  volume: string;
-  weight: string;
-  route: boolean | null;
-};
-function create(source?: Row): Row {
-  return {
-    name: "",
-    capacity: "",
-    status: "",
-    mud: "",
-    volume: "",
-    weight: "",
-    route: null,
-    ...source,
-    key: crypto.randomUUID(),
-    id: undefined,
-  };
-}
-function payload(row: Row) {
-  return {
-    id: row.id,
-    name: row.name,
-    capacity: numeric(row.capacity),
-    reading: row.status
-      ? {
-          status: row.status,
-          mud_id: row.mud || null,
-          volume: numeric(row.volume),
-          mud_weight: numeric(row.weight),
-          is_onloop: row.status === "active" ? row.route : false,
-        }
-      : null,
-  };
-}
-function PitTable({
-  scope,
-  data,
-  fluids,
-  readings,
-}: {
-  scope: Scope;
-  data: PitResponse;
-  fluids: MudResponse;
-  readings: boolean;
-}) {
-  const initial: Row[] = data.rows.map((r) => ({
-    key: r.id,
-    id: r.id,
-    name: r.name,
-    capacity: String(r.capacity ?? ""),
-    status: r.reading?.status ?? "",
-    mud: r.reading?.mud_id ?? "",
-    volume: String(r.reading?.volume ?? ""),
-    weight: String(r.reading?.mud_weight ?? ""),
-    route: r.reading?.is_onloop ?? null,
-  }));
+import {
+  changeStatus,
+  create,
+  inventory,
+  mudLabels,
+  PIT_STATUS,
+  payload,
+  type Row,
+  requiresMud,
+  statusLabels,
+  toRows,
+} from "../_lib/model";
+
+function usePitEditor(scope: Scope, data: PitResponse, fluids: MudResponse) {
+  const initial = toRows(data);
   const editor = useRecordEditor(scope, pits, initial, data.versions, (rows) =>
     pitGridSchema.safeParse(
       {
@@ -93,51 +41,31 @@ function PitTable({
     ),
   );
   const rows = editor.value;
-  const context = { ...scope, snapshot_id: scope.snapshot_id ?? null };
-  const result = calculatePits({
-    ...context,
-    complete: true,
-    densityUnit: "pcf",
-    masters: rows.map((r, i) => ({
-      well_id: scope.well_id,
-      id: r.key,
-      sort_order: i + 1,
-      capacity: numeric(r.capacity),
-    })),
-    readings: rows.flatMap((r) => {
-      const reading = payload(r).reading;
-      return reading ? [{ ...context, pit_id: r.key, ...reading }] : [];
-    }),
-  });
-  const labels = new Map(
-    fluids.rows.map((r, i) => [
-      r.id,
-      `${i + 1} · ${r.mud_type ?? "Untyped mud"}`,
-    ]),
-  );
-  const patch = (row: Row, change: Partial<Row>) =>
-    editor.change(rows.map((r) => (r === row ? { ...r, ...change } : r)));
+  const labels = mudLabels(fluids);
+  const result = inventory(scope, rows, [...labels.keys()]);
+  function patch(row: Row, changes: Partial<Row>, field?: string) {
+    editor.change(
+      rows.map((r) => (r === row ? { ...r, ...changes } : r)),
+      field && row.key + field,
+    );
+  }
+  return { ...editor, rows, labels, result, patch };
+}
+function PitTable({
+  scope,
+  data,
+  fluids,
+}: {
+  scope: Scope;
+  data: PitResponse;
+  fluids: MudResponse;
+}) {
+  const editor = usePitEditor(scope, data, fluids);
+  const { rows, labels, result, patch } = editor;
   return (
     <>
-      <Summary
-        items={
-          readings
-            ? [
-                ["Active", fmt(result.activeBbl), "bbl"],
-                ["Reserved", fmt(result.reserveBbl), "bbl"],
-                ["Other fluids", fmt(result.otherBbl), "bbl"],
-                ["On loop", fmt(result.onLoopBbl), "bbl"],
-              ]
-            : [
-                ["Capacity", fmt(result.capacityBbl), "bbl"],
-                ["Occupied", fmt(result.occupiedBbl), "bbl"],
-                ["Free capacity", fmt(result.freeBbl), "bbl"],
-                ["On loop", fmt(result.onLoopBbl), "bbl"],
-              ]
-        }
-      />
       <RecordGrid<Row>
-        title={readings ? "Pit readings" : "Surface pits"}
+        title="Surface pits"
         item="pit"
         editor={editor}
         rows={rows}
@@ -169,26 +97,14 @@ function PitTable({
                     name={name}
                     value={row.status}
                     options={["", ...PIT_STATUS] as const}
-                    label={(s) => (s ? label(s) : "No reading")}
-                    onChange={(status) =>
-                      patch(row, {
-                        status,
-                        route: status === "active" ? null : false,
-                        mud: status && status !== "not mud" ? row.mud : "",
-                        ...(!status && { weight: "", volume: "" }),
-                      })
-                    }
+                    label={(s) => statusLabels[s]}
+                    onChange={(status) => patch(row, changeStatus(row, status))}
                   />
                 ),
               },
               {
                 title: "Mud",
-                required: rows.some(
-                  (r) =>
-                    r.status !== "" &&
-                    r.status !== "not mud" &&
-                    Number(r.volume) > 0,
-                ),
+                required: rows.some(requiresMud),
                 field: "reading.mud_id",
                 width: 190,
                 render: (row, _, name) =>
@@ -258,31 +174,24 @@ function PitTable({
                 },
               },
               {
-                title: readings ? "Mass" : "Free",
-                unit: readings ? "t" : "bbl",
+                title: "Free",
+                unit: "bbl",
                 width: 96,
-                render: (_, i) =>
-                  fmt(
-                    readings
-                      ? result.pits[i]?.massTonnes
-                      : result.pits[i]?.freeBbl,
-                  ),
+                render: (_, i) => fmt(result.pits[i]?.freeBbl),
+              },
+              {
+                title: "Mass",
+                unit: "t",
+                width: 96,
+                render: (_, i) => fmt(result.pits[i]?.massTonnes),
               },
             ],
           },
         ]}
-        footer={
-          <Link
-            href="/inventory"
-            className="font-medium text-emerald-800 hover:underline"
-          >
-            View inventory →
-          </Link>
-        }
       />
       <p className="text-xs text-muted-foreground">
         Choose a status to enter a reading. Select a{" "}
-        <Link href="/mud" className="text-emerald-800 underline">
+        <Link href="#mud-management" className="text-emerald-800 underline">
           mud
         </Link>{" "}
         for active or reserved pits with positive volume. Only active pits can
@@ -292,31 +201,29 @@ function PitTable({
   );
 }
 
-function PitData({ scope, readings }: { scope: Scope; readings: boolean }) {
+function PitData({ scope }: { scope: Scope }) {
   const query = useQuery(pits.query(scope));
   const fluids = useQuery(muds.query(scope));
-  if (!query.data) return <Loading query={query} />;
   if (!fluids.data) return <Loading query={fluids} />;
   return (
-    <PitTable
-      scope={scope}
-      data={query.data}
-      fluids={fluids.data}
-      readings={readings}
-    />
+    <>
+      {query.data ? (
+        <PitTable scope={scope} data={query.data} fluids={fluids.data} />
+      ) : (
+        <Loading query={query} />
+      )}
+      <MudManagement scope={scope} data={fluids.data} />
+    </>
   );
 }
-export function PitWorkspace({ readings = false }: { readings?: boolean }) {
+
+export function PitWorkspace() {
   return (
     <Workspace
-      title={readings ? "Pit readings" : "Pits"}
-      description={
-        readings
-          ? "Record fluid volumes, mud weights and loop connections."
-          : "Manage surface storage, capacity and optional readings."
-      }
+      title="Pits"
+      description="Manage surface pits, fluid readings, loop connections and mud systems."
     >
-      {(scope) => <PitData scope={scope} readings={readings} />}
+      {(scope) => <PitData scope={scope} />}
     </Workspace>
   );
 }

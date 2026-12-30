@@ -1,17 +1,14 @@
 import {
   Activity,
   Boxes,
-  ChartSpline,
   Cylinder,
   Database,
-  Droplets,
   FlaskConical,
   GaugeCircle,
   Layers,
   ListChecks,
   Ruler,
   Settings2,
-  Waves,
   Waypoints,
 } from "lucide-react";
 
@@ -96,13 +93,6 @@ export const moduleGroups = [
     name: "Fluids",
     modules: [
       {
-        slug: "mud",
-        name: "Mud",
-        icon: Droplets,
-        description: "Drilling fluids assigned to a well",
-        fields: ["Well", "Mud type"],
-      },
-      {
         slug: "mud-properties",
         name: "Mud properties",
         icon: FlaskConical,
@@ -121,15 +111,16 @@ export const moduleGroups = [
         slug: "pits",
         name: "Pits",
         icon: Cylinder,
-        description: "Surface pits and storage capacity",
-        fields: ["Pit name", "Capacity"],
-      },
-      {
-        slug: "pit-readings",
-        name: "Pit readings",
-        icon: Waves,
-        description: "Volume, mud weight and loop status",
-        fields: ["Pit", "Volume", "Mud weight", "Status", "On loop"],
+        description: "Surface pits, fluid readings and mud management",
+        fields: [
+          "Pit name",
+          "Capacity",
+          "Mud system",
+          "Volume",
+          "Mud weight",
+          "Status",
+          "On loop",
+        ],
       },
     ],
   },
@@ -170,19 +161,6 @@ export const moduleGroups = [
           "Annular velocity",
           "Bottoms up",
           "Total circulation time",
-        ],
-      },
-      {
-        slug: "inventory",
-        name: "Inventory",
-        icon: ChartSpline,
-        description: "Active, reserve and circulating volumes",
-        fields: [
-          "Capacity",
-          "Occupied volume",
-          "Free capacity",
-          "Active volume",
-          "Reserve volume",
         ],
       },
       {

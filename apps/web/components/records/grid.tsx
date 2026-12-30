@@ -173,6 +173,7 @@ export function RecordGrid<R extends Row>({
               <TableHead rowSpan={2} />
               <TableHead rowSpan={2} className="px-0">
                 <Checkbox
+                  className="mx-auto after:-inset-x-2"
                   aria-label={`Select all ${item}s`}
                   disabled={!rows.length}
                   checked={!!rows.length && selected.length === rows.length}
@@ -216,6 +217,7 @@ export function RecordGrid<R extends Row>({
               >
                 <TableCell className="px-0 text-center">
                   <Checkbox
+                    className="mx-auto after:-inset-x-2"
                     aria-label={`Select ${item} ${i + 1}`}
                     checked={checked.includes(row.key)}
                     onCheckedChange={(v) =>

@@ -1,10 +1,8 @@
 "use client";
 import { calculateRheology } from "@daily-drilling-report/calc";
-import {
-  type MudResponse,
-  mudGridSchema,
-} from "@daily-drilling-report/validations";
+import type { MudResponse } from "@daily-drilling-report/validations";
 import { useQuery } from "@tanstack/react-query";
+import { ListChecks, Table2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { card } from "@/components/equipment/geometry";
@@ -13,23 +11,24 @@ import { type Column, RecordGrid } from "@/components/records/grid";
 import { Loading, Summary, Workspace } from "@/components/records/workspace";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useRecordEditor } from "@/hooks/use-record-editor";
 import { fmt } from "@/lib/equipment";
 import { muds, type Scope } from "@/lib/records";
 import {
   createMud,
   createSample,
-  fields,
   type Mud,
-  payload,
+  measurements,
   type Sample,
   sampleValues,
-  toMuds,
   types,
 } from "../_lib/model";
+import { type MudEditor, useMudEditor } from "../_lib/use-mud-editor";
+import { MudForm } from "./mud-form";
 
-function measurementColumns(start: number, end: number): Column<Sample>[] {
-  return fields.slice(start, end).map(([input, title, unit]) => ({
+function measurementColumns(
+  group: keyof typeof measurements,
+): Column<Sample>[] {
+  return measurements[group].map(([input, title, unit]) => ({
     title,
     unit,
     input,
@@ -37,36 +36,25 @@ function measurementColumns(start: number, end: number): Column<Sample>[] {
   }));
 }
 function MudTable({
-  scope,
-  data,
+  editor,
   properties,
 }: {
-  scope: Scope;
-  data: MudResponse;
+  editor: MudEditor;
   properties: boolean;
 }) {
-  const editor = useRecordEditor(
-    scope,
-    muds,
-    toMuds(data),
-    data.versions,
-    (rows) =>
-      mudGridSchema.safeParse(
-        {
-          ...scope,
-          versions: data.versions,
-          rows: rows.map(payload),
-        },
-        { reportInput: true },
-      ),
-  );
-  const [active, setActive] = useState("");
-  const rows = editor.value;
-  const selected = rows.find((r) => r.key === active) ?? rows[0];
-  const index = rows.indexOf(selected);
+  const {
+    rows,
+    owner,
+    chosen,
+    selected,
+    index,
+    select,
+    choose,
+    changeSamples,
+  } = editor;
+  const setActive = (key: string) =>
+    select(rows.find((r) => r.key === key) ?? rows[0]);
   const samples = rows.flatMap((r) => r.samples);
-  const chosen = samples.find((s) => s.selected);
-  const owner = rows.find((r) => r.samples.some((s) => s.selected));
   const name = (m: Mud) =>
     `${rows.indexOf(m) + 1} · ${m.type || "Untyped mud"}`;
   const errorIndex = rows.findIndex((_, i) =>
@@ -74,23 +62,6 @@ function MudTable({
       key.startsWith(`rows.${i}.samples.`),
     ),
   );
-  function choose(key: string, on: boolean) {
-    editor.change(
-      rows.map((r) => ({
-        ...r,
-        samples: r.samples.map((s) => ({
-          ...s,
-          selected: on && s.key === key,
-        })),
-      })),
-    );
-  }
-  function changeSamples(next: Sample[], field?: string) {
-    editor.change(
-      rows.map((r) => (r === selected ? { ...r, samples: next } : r)),
-      field,
-    );
-  }
   const rheology = selected?.samples.map((s) => {
     const values = sampleValues(s);
     return calculateRheology({
@@ -100,15 +71,17 @@ function MudTable({
   });
   return (
     <>
-      <Summary
-        items={[
-          ["Mud systems", rows.length],
-          ["Samples", samples.length],
-          ["Selected mud", owner ? name(owner) : "—"],
-          ["Selected weight", chosen?.mud_weight || "—", "pcf"],
-        ]}
-      />
-      {(!properties || !data.rows.length || !rows.length) && (
+      {properties && (
+        <Summary
+          items={[
+            ["Mud systems", rows.length],
+            ["Samples", samples.length],
+            ["Selected mud", owner ? name(owner) : "—"],
+            ["Selected weight", chosen?.mud_weight || "—", "pcf"],
+          ]}
+        />
+      )}
+      {(!properties || !rows.some((r) => r.id)) && (
         <RecordGrid<Mud>
           title="Mud systems"
           item="mud"
@@ -192,7 +165,7 @@ function MudTable({
                 </Button>
               )}
               <Link
-                href={properties ? "/mud" : "/rheology"}
+                href={properties ? "/pits#mud-management" : "/rheology"}
                 className="ml-auto px-2 text-sm text-emerald-800 hover:underline"
               >
                 {properties ? "Manage muds" : "View rheology"} →
@@ -217,16 +190,17 @@ function MudTable({
                     width: 100,
                     render: (row, i) => (
                       <Checkbox
+                        className="mx-auto"
                         aria-label={`Use sample ${i + 1} for hydraulics`}
                         checked={row.selected}
-                        onCheckedChange={(v) => choose(row.key, v)}
+                        onCheckedChange={(v) => choose(row, v)}
                       />
                     ),
                   },
-                  ...measurementColumns(0, 4),
+                  ...measurementColumns("basic"),
                 ],
               },
-              { name: "Dial readings", columns: measurementColumns(4, 9) },
+              { name: "Dial readings", columns: measurementColumns("dial") },
               {
                 name: "Calculated",
                 columns: [
@@ -242,10 +216,10 @@ function MudTable({
                   },
                 ],
               },
-              { name: "Gel strength", columns: measurementColumns(9, 11) },
+              { name: "Gel strength", columns: measurementColumns("gel") },
               {
                 name: "Filtration & chemistry",
-                columns: measurementColumns(11, 16),
+                columns: measurementColumns("chemistry"),
               },
             ]}
             footer="One hydraulics sample per well. Save applies to all muds and samples."
@@ -256,25 +230,80 @@ function MudTable({
   );
 }
 
-function MudData({ scope, properties }: { scope: Scope; properties: boolean }) {
+type View = { properties: boolean; table: boolean };
+
+export function MudManagement({
+  scope,
+  data,
+}: {
+  scope: Scope;
+  data: MudResponse;
+}) {
+  const editor = useMudEditor(scope, data, false);
+  return (
+    <section
+      id="mud-management"
+      aria-labelledby="mud-management-title"
+      className="space-y-5"
+    >
+      <h2 id="mud-management-title" className="text-xl font-semibold">
+        Mud management
+      </h2>
+      <MudTable editor={editor} properties={false} />
+    </section>
+  );
+}
+
+function MudContent({
+  scope,
+  data,
+  properties,
+  table,
+}: View & { scope: Scope; data: MudResponse }) {
+  const editor = useMudEditor(scope, data, properties);
+  return table ? (
+    <MudTable editor={editor} properties={properties} />
+  ) : (
+    <MudForm editor={editor} />
+  );
+}
+
+function MudData({ scope, ...view }: View & { scope: Scope }) {
   const query = useQuery(muds.query(scope));
   return query.data ? (
-    <MudTable scope={scope} data={query.data} properties={properties} />
+    <MudContent scope={scope} data={query.data} {...view} />
   ) : (
     <Loading query={query} />
   );
 }
+
 export function MudWorkspace({ properties = false }: { properties?: boolean }) {
+  const [table, setTable] = useState(false);
   return (
     <Workspace
-      title={properties ? "Mud properties" : "Mud"}
+      title={properties ? "Mud properties" : "Mud systems"}
       description={
         properties
-          ? "Record test results and choose a single sample for hydraulic calculations."
-          : "Manage drilling fluids and laboratory samples for this well."
+          ? "Record measurements and choose one sample for hydraulics."
+          : "Choose a mud type and add samples for this well."
+      }
+      action={
+        <Button variant="outline" onClick={() => setTable(!table)}>
+          {table ? (
+            <>
+              <ListChecks /> Form view
+            </>
+          ) : (
+            <>
+              <Table2 /> Table view
+            </>
+          )}
+        </Button>
       }
     >
-      {(scope) => <MudData scope={scope} properties={properties} />}
+      {(scope) => (
+        <MudData scope={scope} properties={properties} table={table} />
+      )}
     </Workspace>
   );
 }

@@ -13,12 +13,12 @@ export const ribbonTabs: RibbonTab[] = [
       {
         label: "Drilling fluids",
         large: ["mud-properties"],
-        compact: ["mud", "pits", "pit-readings"],
+        compact: ["pits"],
       },
       {
         label: "Calculations",
         large: ["hydraulics", "circulation"],
-        compact: ["geometry", "inventory", "rheology"],
+        compact: ["geometry", "rheology"],
       },
     ],
   },
@@ -46,11 +46,11 @@ export const ribbonTabs: RibbonTab[] = [
     groups: [
       {
         label: "Drilling fluids",
-        large: ["mud", "mud-properties", "rheology"],
+        large: ["mud-properties", "rheology"],
       },
       {
         label: "Surface storage",
-        large: ["pits", "pit-readings", "inventory"],
+        large: ["pits"],
       },
       { label: "Hydraulics", large: ["hydraulics", "circulation"] },
     ],
@@ -66,11 +66,11 @@ export const ribbonTabs: RibbonTab[] = [
       {
         label: "Flow",
         large: ["hydraulics", "circulation"],
-        compact: ["pumps", "pit-readings"],
+        compact: ["pumps"],
       },
       {
         label: "Mud",
-        large: ["inventory", "rheology"],
+        large: ["rheology"],
         compact: ["mud-properties", "pits"],
       },
     ],
