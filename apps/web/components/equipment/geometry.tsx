@@ -10,24 +10,17 @@ export const heading = "flex flex-wrap items-center justify-between gap-2 p-4";
 type Totals = Result["assembly"]["configured"];
 export function Metrics({
   data,
-  title,
-  length,
+  pipeLength,
 }: {
-  data?: Totals | null;
-  title?: string;
-  length?: string;
+  data: Totals | null;
+  pipeLength: number;
 }) {
   return (
     <section className={card}>
-      {title && (
-        <h2 className="truncate border-b px-4 py-3 text-sm font-semibold">
-          {title}
-        </h2>
-      )}
       <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         {(
           [
-            [length ?? "Length", "lengthFt", Ruler],
+            ["Total string length", "lengthFt", Ruler],
             ["Internal volume", "internalBbl", Droplets],
             ["Steel displacement", "steelBbl", Layers],
             ["Closed displacement", "closedBbl", Cylinder],
@@ -44,6 +37,15 @@ export function Metrics({
                 {key === "lengthFt" ? "ft" : "bbl"}
               </span>
             </dd>
+            {key === "lengthFt" && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                DP {fmt(data ? pipeLength : null)} ft · BHA{" "}
+                {fmt(
+                  data?.lengthFt != null ? data.lengthFt - pipeLength : null,
+                )}{" "}
+                ft
+              </p>
+            )}
           </div>
         ))}
       </dl>

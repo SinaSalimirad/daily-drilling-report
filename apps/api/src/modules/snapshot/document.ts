@@ -28,6 +28,14 @@ export function buildDocument(source: CurrentWell) {
   }
   const { well, bit } = source;
   const assembly = serializeAssembly({ well_id: well.id }, source.assembly);
+  if (assembly.operating?.specs) {
+    assembly.operating.specs = Object.fromEntries(
+      Object.entries(assembly.operating.specs).map(([id, spec]) => [
+        id === "uniform" ? id : copyId(id),
+        spec,
+      ]),
+    );
+  }
   return snapshotDocumentSchema.parse({
     version: 1,
     hydraulics: source.hydraulics

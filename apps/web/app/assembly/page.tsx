@@ -1,22 +1,25 @@
 "use client";
 import { assemblyToolSchema } from "@daily-drilling-report/validations";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Layers, Plus, SlidersHorizontal } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { pasteRows } from "@/app/wellbore/_lib/grid";
-import { layout, Metrics } from "@/components/equipment/geometry";
+import { numeric } from "@/app/wellbore/_lib/model";
+import { card, layout, Metrics } from "@/components/equipment/geometry";
+import { StringLengthWarning } from "@/components/equipment/string-length-warning";
 import { toolColors } from "@/components/equipment/tool-body";
 import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
 import { gridStyles } from "@/components/grid-styles";
-import { GridToolbar } from "@/components/grid-toolbar";
+import { GridToolbar, SaveDiscard } from "@/components/grid-toolbar";
 import { SortableRow, SortableRows } from "@/components/sortable-rows";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useEquipment } from "@/hooks/use-equipment";
-import { fmt, preview, toolName } from "@/lib/equipment";
+import { fmt, operatingErrors, preview, toolName } from "@/lib/equipment";
 import type { Part, Scope, Tool } from "@/types/equipment.type";
 import { AssemblySchematic } from "./_components/assembly-schematic";
 import {
@@ -31,10 +34,13 @@ import {
   Dimensions,
   fieldId,
 } from "./_components/dimensions";
+import { EquipmentLibrary } from "./_components/library";
+import { Checks, OperatingInputs } from "./_components/operating";
+import { SubmergedString } from "./_components/submerged-string";
 import { newPart, partErrors, surfacePositions } from "./_lib/model";
 
 export default function AssemblyPage() {
-  return <Workspace assembly Editor={Editor} />;
+  return <Workspace Editor={Editor} />;
 }
 
 function Editor(scope: Scope) {
@@ -42,12 +48,18 @@ function Editor(scope: Scope) {
   const sections = useSections(wellId);
   const {
     importLegacy,
-    value: tools,
+    value: equipment,
     commit,
+    busy,
+    operatingActions,
+    editOperating,
     endEdit,
-    equipment,
     actions,
-  } = useEquipment(scope, "assembly");
+  } = useEquipment(scope);
+  const { assembly: tools, operating } = equipment;
+  const checks = preview(equipment, wellId, sections.data);
+  const invalidInputs =
+    Object.keys(operatingErrors(equipment.operating)).length > 0;
   // Keep the action targets separate from inherited checkmarks. Selecting
   // a tool copies it once, while selecting its only component copies that part.
   const [targets, setTargets] = useState<Set<string>>(new Set());
@@ -130,22 +142,18 @@ function Editor(scope: Scope) {
     ) ?? tools[0];
   const active =
     current?.parts.find((p) => p.id === selected)?.id ?? current?.id ?? "";
-  const result = preview(equipment, wellId).assembly;
+  const result = checks.assembly;
+  const dp = result.tools.reduce(
+    (sum, t, i) =>
+      sum + (tools[i]?.tool === "drill_pipe" ? (t.lengthFt ?? 0) : 0),
+    0,
+  );
   const byId = new Map(result.tools.map((t) => [t.id, t]));
   // A row without a tool type has no position yet. Do not shift later tools up.
   const firstUnselected = tools.findIndex((t) => t.tool === null);
   const positions = surfacePositions(
     firstUnselected < 0 ? result.tools : result.tools.slice(0, firstUnselected),
   );
-  function choose(id: string) {
-    const parent = tools.find((t) => t.parts.some((p) => p.id === id));
-    const group = tools.find((t) => t.id === id && t.parts.length);
-    if (parent || group) expand(parent?.id ?? id);
-    select(id);
-    requestAnimationFrame(() =>
-      document.getElementById(fieldId(id, group ? "type" : "length"))?.focus(),
-    );
-  }
   const [missingAtSave, setMissingAtSave] = useState<Set<string>>(new Set());
   const errors = tools.flatMap((tool, i) => {
     const detailed = tool.parts.length > 0;
@@ -167,6 +175,15 @@ function Editor(scope: Scope) {
           : [];
       });
     });
+    const weight = numeric(tool.weight ?? "");
+    if (weight !== null && (!Number.isFinite(weight) || weight <= 0))
+      issuesByRow.push({
+        id: fieldId(tool.id, "weight"),
+        missing: false,
+        toolId: tool.id,
+        rowId: tool.id,
+        message: `Row ${i + 1} · Enter a positive weight in lb/ft.`,
+      });
     if (tool.tool === null)
       issuesByRow.unshift({
         id: fieldId(tool.id, "type"),
@@ -228,6 +245,16 @@ function Editor(scope: Scope) {
     select(t.id);
     clearSelection();
   }
+  function addTool(tool: Tool) {
+    commit([...tools, tool]);
+    clearSelection();
+    select(tool.id);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(fieldId(tool.id, tool.tool ? "length" : "type"))
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }
   function grid(parentIndex?: number) {
     const parent = parentIndex === undefined ? undefined : tools[parentIndex];
     const metrics = parent ? byId.get(parent.id)?.parts : undefined;
@@ -249,10 +276,10 @@ function Editor(scope: Scope) {
     function move(from: number, to: number) {
       if (rows[from] && rows[to]) update(arrayMove(rows, from, to));
     }
-    function add() {
+    function addComponent() {
+      if (!parent) return;
       const row = newPart();
-      if (parent) replace({ ...parent, parts: [...parent.parts, row] });
-      else commit([...tools, { ...row, tool: null, parts: [] }]);
+      replace({ ...parent, parts: [...parent.parts, row] });
       clearSelection();
       select(row.id);
     }
@@ -412,6 +439,42 @@ function Editor(scope: Scope) {
                           }
                         />
                       )}
+                      {tool ? (
+                        (["weight", "grade"] as const).map((key) => (
+                          <TableCell
+                            key={key}
+                            className={`${gridStyles.cell} @max-[850px]:w-1/2`}
+                          >
+                            <span className="hidden text-[11px] text-muted-foreground @max-[850px]:block">
+                              {key === "weight" ? "Weight (lb/ft)" : "Grade"}
+                            </span>
+                            <Input
+                              id={fieldId(tool.id, key)}
+                              className={gridStyles.input}
+                              aria-label={`${key === "weight" ? "Weight" : "Grade"}, tool ${number}`}
+                              aria-invalid={visibleErrors.has(
+                                fieldId(tool.id, key),
+                              )}
+                              inputMode={key === "weight" ? "decimal" : "text"}
+                              maxLength={key === "weight" ? 64 : 40}
+                              placeholder="—"
+                              value={tool[key] ?? ""}
+                              onBlur={endEdit}
+                              onChange={(e) =>
+                                replace(
+                                  { ...tool, [key]: e.target.value },
+                                  tool.id + key,
+                                )
+                              }
+                            />
+                          </TableCell>
+                        ))
+                      ) : (
+                        <TableCell
+                          className="border-l @max-[850px]:hidden"
+                          colSpan={2}
+                        />
+                      )}
                       <Calculated
                         data={parent ? metrics?.[i] : byId.get(r.id)}
                       />
@@ -419,7 +482,7 @@ function Editor(scope: Scope) {
                     {open && (
                       <TableRow>
                         <TableCell
-                          colSpan={11}
+                          colSpan={13}
                           id={`parts-${r.id}`}
                           className="border-b bg-background p-0"
                         >
@@ -433,27 +496,21 @@ function Editor(scope: Scope) {
             </TableBody>
           </Table>
         </SortableRows>
-        {!rows.length && (
-          <p className={gridStyles.empty}>Add a tool to start the assembly.</p>
-        )}
-        <div
-          className={parent ? "flex items-center gap-3 py-1 pl-12" : undefined}
-        >
-          <Button
-            variant="ghost"
-            size={parent ? "sm" : "default"}
-            className={parent ? "text-xs text-emerald-800" : gridStyles.add}
-            onClick={() => add()}
-          >
-            <Plus />
-            Add {kind}
-          </Button>
-          {parent && (
+        {parent && (
+          <div className="flex items-center gap-3 py-1 pl-12">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-emerald-800"
+              onClick={addComponent}
+            >
+              <Plus /> Add component
+            </Button>
             <span className="text-xs text-muted-foreground">
               {rows.length} {rows.length === 1 ? "component" : "components"}
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </>
     );
   }
@@ -461,14 +518,11 @@ function Editor(scope: Scope) {
     <>
       <Metrics
         data={tools.length && !errors.length ? result.configured : null}
-        length="Assembly length"
+        pipeLength={dp}
       />
       <div className={layout}>
-        <div className="grid min-w-0 grid-cols-1 gap-5">
-          <article
-            className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs @container"
-            inert={actions.busy}
-          >
+        <div className="grid min-w-0 gap-4 lg:col-start-2 lg:row-start-1">
+          <article className={`${card} @container`} inert={busy}>
             {importLegacy && (
               <Button
                 className="m-2"
@@ -479,8 +533,63 @@ function Editor(scope: Scope) {
                 Load browser draft for selected date
               </Button>
             )}
+            <header className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <SlidersHorizontal className="size-4 text-emerald-800" />
+                  Operating inputs
+                </h2>
+                {operatingActions.dirty && (
+                  <span className="text-xs font-medium text-amber-700">
+                    Unsaved changes
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <SaveDiscard {...operatingActions} invalid={invalidInputs} />
+              </div>
+            </header>
+            <OperatingInputs value={operating} commit={editOperating} />
+            <StringLengthWarning assembly={result} editing />
+          </article>
+          <Checks
+            tools={tools}
+            value={operating}
+            sections={sections}
+            result={checks}
+          />
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-start-1 lg:row-start-1">
+          <article className={`${card} @container`} inert={busy}>
             <GridToolbar
-              title="Assembly tools"
+              title={
+                <>
+                  <h2 className="mr-2 flex items-center gap-2 font-semibold">
+                    <Layers className="size-4 text-emerald-800" />
+                    Drill string tools
+                  </h2>
+                  <Button
+                    size="sm"
+                    className="bg-[#1b6348] hover:bg-emerald-900"
+                    onClick={() =>
+                      addTool({ ...newPart(), tool: null, parts: [] })
+                    }
+                  >
+                    <Plus /> Add tool
+                  </Button>
+                  <EquipmentLibrary add={addTool} />
+                </>
+              }
+              beforeUndo={
+                <AssemblySchematic
+                  parts={positions}
+                  sections={sections.data}
+                  failed={sections.isError}
+                  tools={tools}
+                  active={active}
+                  choose={select}
+                />
+              }
               item="row"
               count={selection.length}
               {...actions}
@@ -527,29 +636,42 @@ function Editor(scope: Scope) {
                 </ul>
               </div>
             )}
-            {grid()}
-            <footer className={gridStyles.footer}>
-              <span>
-                {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
-                {checked.size} selected
-              </span>
-              {positions.length > 0 && firstUnselected < 0 && (
-                <span>
-                  Preview · Top MD <b>0 ft</b> · Bottom MD{" "}
-                  <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
-                </span>
-              )}
-            </footer>
+            {!tools.length && (
+              <p className="border-t px-4 py-5 text-sm text-muted-foreground">
+                Add the first tool or choose a size from the equipment library.
+              </p>
+            )}
+            {tools.length > 0 && (
+              <>
+                {grid()}
+                <footer className={gridStyles.footer}>
+                  <span>
+                    {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
+                    {checked.size} selected
+                  </span>
+                  {positions.length > 0 && firstUnselected < 0 && (
+                    <span>
+                      Preview · Top MD <b>{fmt(positions[0]?.topFt)} ft</b> ·
+                      Bottom MD <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
+                    </span>
+                  )}
+                </footer>
+              </>
+            )}
           </article>
+          <SubmergedString
+            assembly={result}
+            tools={tools}
+            active={active}
+            choose={(toolId, id) => {
+              expand(toolId);
+              select(id);
+              requestAnimationFrame(() =>
+                document.getElementById(fieldId(id, "length"))?.focus(),
+              );
+            }}
+          />
         </div>
-        <AssemblySchematic
-          parts={positions}
-          sections={sections.data}
-          failed={sections.isError}
-          tools={tools}
-          active={active}
-          choose={choose}
-        />
       </div>
     </>
   );

@@ -84,7 +84,7 @@ export function WellSchematic({
   active?: string;
   choose?: GeometryProps["choose"];
   parts?: OverlayPart[];
-  view?: "well" | "assembly" | "string" | "bha";
+  view?: "well" | "string" | "bha";
   showWellbore?: boolean;
   controls?: React.ReactNode;
   choosePart?: (id: string) => void;
@@ -195,15 +195,17 @@ export function WellSchematic({
       labelY.set(id, previous);
     });
   return (
-    <div className="rounded-xl border bg-background p-4 shadow-xs">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div
+      className={
+        stringView ? "min-w-0" : "rounded-xl border bg-background p-4 shadow-xs"
+      }
+    >
+      <header
+        className={`flex flex-wrap items-center justify-between gap-3 ${stringView ? "pr-8" : ""}`}
+      >
         <h2 className="flex items-center gap-2 font-semibold">
           <Layers className="size-4 text-emerald-800" />
-          {stringView
-            ? "String schematic"
-            : view === "assembly"
-              ? "Assembly detail"
-              : "Well schematic"}
+          {stringView ? "String schematic" : "Well schematic"}
         </h2>
         {controls}
       </header>
@@ -213,13 +215,11 @@ export function WellSchematic({
             <svg
               viewBox={`0 0 360 ${height + 60}`}
               aria-label={
-                stringView && assembly
-                  ? "Submerged drill string"
-                  : assembly
-                    ? visibleIntervals.length
-                      ? "Assembly tools and wellbore sections"
-                      : "Assembly tools"
-                    : "Section depths, diameters and wall thicknesses"
+                assembly
+                  ? focus
+                    ? "Bottom hole assembly"
+                    : "Full drill string"
+                  : "Section depths, diameters and wall thicknesses"
               }
               className={
                 assembly
@@ -250,7 +250,7 @@ export function WellSchematic({
                 </text>
                 {assembly ? (
                   <text x="215" y="19">
-                    {stringView ? "String intervals" : "Assembly tools"}
+                    String intervals
                   </text>
                 ) : (
                   <>
@@ -546,10 +546,8 @@ export function WellSchematic({
       ) : (
         <p className="mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">
           {stringView
-            ? "Enter bit depth and tool diameters to see the submerged string."
-            : view === "assembly"
-              ? "Add a tool with length and OD to preview the assembly."
-              : "Enter top and bottom depths and a diameter to preview the well."}
+            ? "Add a tool with length and OD to preview the string."
+            : "Enter top and bottom depths and a diameter to preview the well."}
         </p>
       )}
       {children}

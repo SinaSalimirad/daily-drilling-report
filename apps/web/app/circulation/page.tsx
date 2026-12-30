@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { StringLengthWarning } from "@/components/equipment/string-length-warning";
 import { Results } from "@/components/records/results";
 import { Loading, Summary, Workspace } from "@/components/records/workspace";
 import { fmt } from "@/lib/equipment";
@@ -19,6 +20,7 @@ function Circulation({ scope }: { scope: Scope }) {
   ] as const;
   return (
     <>
+      <StringLengthWarning assembly={assembly} />
       <Summary
         items={[
           ["Loop flow", fmt(pumps.loopGpm), "gpm"],

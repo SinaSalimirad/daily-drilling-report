@@ -1,4 +1,3 @@
-import type { InsertedPart } from "@daily-drilling-report/calc";
 import type { WellboreRecord } from "@daily-drilling-report/validations";
 import { type ReactNode, useId } from "react";
 import { WellSchematic } from "@/app/wellbore/_components/geometry";
@@ -19,17 +18,17 @@ export function ToolSchematic({
   sections,
   wellbore,
   onWellboreChange,
-  view = "assembly",
+  view,
   controls,
 }: {
-  parts: Position[] | InsertedPart[];
+  parts: Position[];
   tools: Tool[];
   active: string;
   choose: (id: string) => void;
   sections?: WellboreRecord[];
   wellbore: boolean;
   onWellboreChange: (value: boolean) => void;
-  view?: "assembly" | "string" | "bha";
+  view: "string" | "bha";
   controls?: ReactNode;
 }) {
   const hatch = useId();
@@ -43,8 +42,8 @@ export function ToolSchematic({
       p.bottomFt <= p.topFt
     )
       return [];
-    const parent = p.assemblyId ? parents.get(p.assemblyId) : undefined;
-    const kind = p.assemblyId ? parent?.tool : "drill_pipe";
+    const parent = parents.get(p.assemblyId);
+    const kind = p.tool;
     if (!kind) return [];
     const name = identify(tools, p.id);
     const group = parent && parent.parts.length > 1 ? parent : null;
@@ -67,9 +66,7 @@ export function ToolSchematic({
     ? "Complete missing lengths to position subsequent tools."
     : parts.some((p) => !p.odIn)
       ? "Enter OD to draw each tool."
-      : view !== "assembly" && !parts.length && wellbore && sections?.length
-        ? "Set bit MD deeper than the surface return to display the string."
-        : null;
+      : null;
   return (
     <WellSchematic
       rows={sections?.map(toRow) ?? []}

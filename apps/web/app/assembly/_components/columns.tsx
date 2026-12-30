@@ -23,7 +23,7 @@ export function GeometryColumns({ nested }: { nested: boolean }) {
       <col className={nested ? "w-3" : "w-8"} />
       <col className="w-48" />
       <col className="w-28" />
-      <col span={6} />
+      <col span={8} />
     </colgroup>
   );
 }
@@ -71,18 +71,18 @@ export function GeometryHeader({
           </span>
         </TableHead>
         <TableHead
-          colSpan={4}
+          colSpan={6}
           scope="colgroup"
           className={gridStyles.primaryGroup}
         >
-          Tool geometry
+          Tool specifications
         </TableHead>
         <TableHead
           colSpan={3}
           scope="colgroup"
           className={gridStyles.secondaryGroup}
         >
-          Calculated
+          Full tool volumes
         </TableHead>
       </TableRow>
       <TableRow>
@@ -99,6 +99,10 @@ export function GeometryHeader({
             </span>
           </TableHead>
         ))}
+        <TableHead className={gridStyles.column}>
+          Weight<span className={gridStyles.unit}>lb/ft</span>
+        </TableHead>
+        <TableHead className={gridStyles.column}>Grade</TableHead>
         {volumes.map(([key, title]) => (
           <TableHead key={key} className={gridStyles.column}>
             {title}

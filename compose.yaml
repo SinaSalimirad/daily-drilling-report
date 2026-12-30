@@ -70,7 +70,7 @@ services:
     logging: *logging
 
   nginx:
-    image: nginx:1.30.9-alpine-slim
+    image: nginx:1.31.0-alpine-slim
     ports:
       - "127.0.0.1:${NGINX_PORT:-8080}:80"
     depends_on:

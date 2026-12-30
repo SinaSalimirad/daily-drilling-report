@@ -8,13 +8,7 @@ import { useSnapshot } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import { useActiveWell } from "@/hooks/use-active-well";
 import type { Scope } from "@/types/equipment.type";
-export function Workspace({
-  assembly = false,
-  Editor,
-}: {
-  assembly?: boolean;
-  Editor: ComponentType<Scope>;
-}) {
+export function Workspace({ Editor }: { Editor: ComponentType<Scope> }) {
   const { well, isError, isPending, data, refetch } = useActiveWell();
   const { id, query } = useSnapshot();
   const scope = { well_id: well?.id ?? "" };
@@ -30,13 +24,10 @@ export function Workspace({
   return (
     <section className="min-w-0 flex-1 space-y-5 bg-zinc-50 p-4 sm:p-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {assembly ? "Bottom hole assembly" : "Drill string"}
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Assembly</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {assembly
-            ? "Arrange tools from surface to bit. Use detailed geometry to define individual components."
-            : "Operating depths and submerged intervals from the saved assembly."}
+          Arrange tools from surface to bit. Submerged volumes cover the
+          interval from return depth to Bit MD.
         </p>
       </header>
       {well && grid ? (

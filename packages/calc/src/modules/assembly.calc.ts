@@ -9,7 +9,7 @@ import type {
   ToolDimensions,
   Value,
 } from "../types";
-import { finite, magnitude, ordered, sum } from "./shared";
+import { finite, magnitude, ordered, round4, sum } from "./shared";
 import { feet, inches } from "./units";
 
 /** Convert cylindrical capacity (bbl/ft) to displacement (bbl) over the given part length. */
@@ -130,21 +130,32 @@ export function calculateAssembly(input: AssemblyInput) {
         ? positions[0].topFt
         : bit;
   const insertedParts: InsertedPart[] = [];
-  // Pipe above the assembly starts at MD zero. Only its length below the return datum is inserted.
-  const uniformFullFt = topFt === null ? null : Math.max(0, topFt);
+  // Length is measured from the surface. Return MD only limits the fluid path.
+  // Legacy reports may specify a separate surface pipe above the fixed tools.
+  const pipe = input.uniformPipe;
+  const uniformFullFt = topFt === null ? null : pipe ? Math.max(0, topFt) : 0;
+  const lengthDifferenceFt =
+    bit === null || configured.lengthFt === null || uniformFullFt === null
+      ? null
+      : round4(configured.lengthFt + uniformFullFt - bit);
+  const mismatch = lengthDifferenceFt !== null && lengthDifferenceFt !== 0;
+  if (mismatch) diagnostics.push("invalid:string_length");
   const valid =
-    bit !== null && start !== null && bit >= start && topFt !== null;
+    bit !== null &&
+    start !== null &&
+    bit >= start &&
+    topFt !== null &&
+    !mismatch;
   if (bit !== null && start !== null && bit < start)
     diagnostics.push("invalid:depth_order");
-  const uniformInsertedFt = valid ? Math.max(0, topFt - start) : null;
+  const uniformInsertedFt = valid
+    ? pipe
+      ? Math.max(0, topFt - start)
+      : 0
+    : null;
   if (valid) {
-    if (topFt > start) {
-      const pipe = input.uniformPipe;
-      if (!pipe) diagnostics.push("missing:uniform_pipe");
-      const metrics = dimensions(
-        pipe ?? { inner_diameter: null, outer_diameter: null },
-        topFt - start,
-      );
+    if (pipe && topFt > start) {
+      const metrics = dimensions(pipe, topFt - start);
       diagnostics.push(...metrics.diagnostics.map((d) => `uniform:${d}`));
       insertedParts.push({
         id: "uniform",
@@ -180,9 +191,10 @@ export function calculateAssembly(input: AssemblyInput) {
     configured,
     positions,
     topFt,
+    lengthDifferenceFt,
     uniformFullFt,
     uniformInsertedFt,
-    partiallyInserted: valid ? topFt < start : null,
+    partiallyInserted: valid ? round4(topFt - start) < 0 : null,
     inserted: valid
       ? { parts: insertedParts, passage, ...totals(insertedParts) }
       : null,

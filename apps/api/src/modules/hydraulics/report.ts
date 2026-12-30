@@ -6,7 +6,7 @@ type Source = Omit<SnapshotDocument, "version" | "inventory" | "wellbores"> & {
   wellbores: readonly BoreSection[];
 };
 
-// Drill String stores optional decimal fields as strings. An empty field is not zero.
+// Assembly stores optional decimal fields as strings. An empty field is not zero.
 function decimal(value: string | undefined) {
   return value ? Number(value) : null;
 }
@@ -56,10 +56,12 @@ export function calculateWellReport(
       bitFt: decimal(operating?.bit),
       totalFt: decimal(operating?.total),
       returnFt: decimal(operating?.start),
-      uniformPipe: {
-        outer_diameter: decimal(operating?.od),
-        inner_diameter: decimal(operating?.bore),
-      },
+      uniformPipe: operating?.od
+        ? {
+            outer_diameter: decimal(operating?.od),
+            inner_diameter: decimal(operating?.bore),
+          }
+        : null,
       assemblies: rows.map((row, index) => ({
         id: row.id,
         tool: row.tool,

@@ -11,8 +11,6 @@ const defaults = {
   bit: "",
   total: "",
   start: "0",
-  od: "",
-  bore: "",
   pressure: "",
 };
 export const blank: Equipment = { assembly: [], operating: defaults };
@@ -30,16 +28,13 @@ function dimensions(p: Part) {
     inner_diameter: numeric(p.bore),
   };
 }
-export function diameterErrors(
-  { od, bore }: Pick<Part, "od" | "bore">,
-  required: boolean,
-) {
+export function diameterErrors({ od, bore }: Pick<Part, "od" | "bore">) {
   const outer = numeric(od),
     inner = numeric(bore);
   const errors: Partial<Record<"od" | "bore", string>> = {};
   const schema = assemblySectionSchema.shape;
   if (
-    (required && outer === null) ||
+    outer === null ||
     !schema.outer_diameter.safeParse(outer).success ||
     outer === 0
   )
@@ -53,10 +48,7 @@ export function diameterErrors(
   return errors;
 }
 export function operatingErrors(o: Equipment["operating"]) {
-  const errors: Partial<Record<keyof typeof defaults, string>> = diameterErrors(
-    o,
-    false,
-  );
+  const errors: Partial<Record<keyof typeof defaults, string>> = {};
   for (const key of ["bit", "total", "start", "pressure"] as const) {
     const value = numeric(o[key]);
     if (value === null ? key === "start" : !Number.isFinite(value))
@@ -69,7 +61,7 @@ export function operatingErrors(o: Equipment["operating"]) {
     errors.bit = "Bit MD must reach the return depth.";
   if (total !== null && total < (bit ?? start ?? 0))
     errors.total = "Total MD must reach the bit and return depth.";
-  if (o.bore.trim() && !o.od.trim()) errors.od = "Enter pipe OD.";
+
   return errors;
 }
 export function preview(
@@ -87,10 +79,10 @@ export function preview(
     diameterUnit: "in",
     lengthUnit: "ft",
     toolDiameterUnit: "in",
-    bitFt: read("bit"),
+    bitFt: assembly.some((t) => !t.tool) ? null : read("bit"),
     totalFt: read("total"),
     returnFt: read("start"),
-    uniformPipe: { outer_diameter: read("od"), inner_diameter: read("bore") },
+
     assemblies: assembly.flatMap((t, i) =>
       t.tool === null
         ? []
