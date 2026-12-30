@@ -30,7 +30,7 @@ function toPart(row: {
     bore: String(row.inner_diameter ?? ""),
   };
 }
-export function fromGrid(grid: AssemblyGrid): Equipment {
+export function fromGrid(grid: AssemblyGrid, legacyId = "uniform"): Equipment {
   const { specs, od, bore, ...depths } = grid.operating ?? {
     ...blank.operating,
     specs: undefined,
@@ -64,16 +64,20 @@ export function fromGrid(grid: AssemblyGrid): Equipment {
     const length = Number((Number(depths.bit) - fixed).toFixed(4));
     tools.unshift({
       id: "uniform",
-      tool: "drill_pipe",
       name: "",
       length: length > 0 ? String(length) : "",
       od,
       bore,
+      tool: "drill_pipe",
       parts: [],
     });
   }
   return {
-    assembly: tools.map((t) => ({ ...t, ...specs?.[t.id] })),
+    assembly: tools.map((t) => ({
+      ...t,
+      ...specs?.[t.id],
+      id: t.id === "uniform" ? legacyId : t.id,
+    })),
     operating: depths,
   };
 }

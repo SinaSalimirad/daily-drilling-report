@@ -26,8 +26,8 @@ export function Workspace({ Editor }: { Editor: ComponentType<Scope> }) {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Assembly</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Arrange the drill string from surface to bit. Enter the length of each
-          tool in feet.
+          Arrange tools from surface to bit. Submerged volumes cover the
+          interval from return depth to Bit MD.
         </p>
       </header>
       {well && grid ? (

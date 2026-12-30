@@ -103,24 +103,41 @@ export function EditToolbar({
           </Button>
         ))}
         <Separator orientation="vertical" className="mx-1 data-vertical:h-5" />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!dirty && !canRedo}
-          onClick={discard}
-        >
-          Discard
-        </Button>
-        <Button
-          size="sm"
-          className="bg-[#1b6348] hover:bg-emerald-900"
-          disabled={!dirty || invalid}
-          onClick={save}
-        >
-          <Save />
-          {busy ? "Saving…" : "Save"}
-        </Button>
+        <SaveDiscard {...{ dirty, busy, invalid, canRedo, discard, save }} />
       </div>
     </header>
+  );
+}
+
+export function SaveDiscard({
+  dirty,
+  busy,
+  invalid,
+  canRedo = false,
+  discard,
+  save,
+}: Pick<EditToolbarProps, "dirty" | "busy" | "invalid" | "discard" | "save"> & {
+  canRedo?: boolean;
+}) {
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!dirty && !canRedo}
+        onClick={discard}
+      >
+        Discard
+      </Button>
+      <Button
+        size="sm"
+        className="bg-[#1b6348] hover:bg-emerald-900"
+        disabled={!dirty || invalid}
+        onClick={save}
+      >
+        <Save />
+        {busy ? "Saving…" : "Save"}
+      </Button>
+    </>
   );
 }

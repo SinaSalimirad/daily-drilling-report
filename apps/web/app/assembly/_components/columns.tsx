@@ -75,14 +75,14 @@ export function GeometryHeader({
           scope="colgroup"
           className={gridStyles.primaryGroup}
         >
-          Tool geometry
+          Tool specifications
         </TableHead>
         <TableHead
           colSpan={3}
           scope="colgroup"
           className={gridStyles.secondaryGroup}
         >
-          Calculated
+          Full tool volumes
         </TableHead>
       </TableRow>
       <TableRow>

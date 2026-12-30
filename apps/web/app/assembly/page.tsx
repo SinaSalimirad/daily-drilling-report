@@ -1,7 +1,7 @@
 "use client";
 import { assemblyToolSchema } from "@daily-drilling-report/validations";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Layers, Plus, SlidersHorizontal } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { pasteRows } from "@/app/wellbore/_lib/grid";
@@ -12,7 +12,7 @@ import { toolColors } from "@/components/equipment/tool-body";
 import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
 import { gridStyles } from "@/components/grid-styles";
-import { GridToolbar } from "@/components/grid-toolbar";
+import { GridToolbar, SaveDiscard } from "@/components/grid-toolbar";
 import { SortableRow, SortableRows } from "@/components/sortable-rows";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,6 +36,7 @@ import {
 } from "./_components/dimensions";
 import { EquipmentLibrary } from "./_components/library";
 import { Checks, OperatingInputs } from "./_components/operating";
+import { SubmergedString } from "./_components/submerged-string";
 import { newPart, partErrors, surfacePositions } from "./_lib/model";
 
 export default function AssemblyPage() {
@@ -48,7 +49,10 @@ function Editor(scope: Scope) {
   const {
     importLegacy,
     value: equipment,
-    commit: edit,
+    commit,
+    busy,
+    operatingActions,
+    editOperating,
     endEdit,
     actions,
   } = useEquipment(scope);
@@ -56,9 +60,6 @@ function Editor(scope: Scope) {
   const checks = preview(equipment, wellId, sections.data);
   const invalidInputs =
     Object.keys(operatingErrors(equipment.operating)).length > 0;
-  function commit(assembly: Tool[], group?: string) {
-    edit({ ...equipment, assembly }, group);
-  }
   // Keep the action targets separate from inherited checkmarks. Selecting
   // a tool copies it once, while selecting its only component copies that part.
   const [targets, setTargets] = useState<Set<string>>(new Set());
@@ -521,7 +522,7 @@ function Editor(scope: Scope) {
       />
       <div className={layout}>
         <div className="grid min-w-0 gap-4 lg:col-start-2 lg:row-start-1">
-          <article className={`${card} @container`} inert={actions.busy}>
+          <article className={`${card} @container`} inert={busy}>
             {importLegacy && (
               <Button
                 className="m-2"
@@ -532,14 +533,23 @@ function Editor(scope: Scope) {
                 Load browser draft for selected date
               </Button>
             )}
-            <h2 className="p-4 font-semibold">Assembly tools</h2>
-            <OperatingInputs
-              value={equipment.operating}
-              commit={(operating, key) =>
-                edit({ ...equipment, operating }, key)
-              }
-              endEdit={endEdit}
-            />
+            <header className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <SlidersHorizontal className="size-4 text-emerald-800" />
+                  Operating inputs
+                </h2>
+                {operatingActions.dirty && (
+                  <span className="text-xs font-medium text-amber-700">
+                    Unsaved changes
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <SaveDiscard {...operatingActions} invalid={invalidInputs} />
+              </div>
+            </header>
+            <OperatingInputs value={operating} commit={editOperating} />
             <StringLengthWarning assembly={result} editing />
           </article>
           <Checks
@@ -549,100 +559,119 @@ function Editor(scope: Scope) {
             result={checks}
           />
         </div>
-        <article
-          className={`${card} @container lg:col-start-1 lg:row-start-1`}
-          inert={actions.busy}
-        >
-          <GridToolbar
-            title={
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-start-1 lg:row-start-1">
+          <article className={`${card} @container`} inert={busy}>
+            <GridToolbar
+              title={
+                <>
+                  <h2 className="mr-2 flex items-center gap-2 font-semibold">
+                    <Layers className="size-4 text-emerald-800" />
+                    Drill string tools
+                  </h2>
+                  <Button
+                    size="sm"
+                    className="bg-[#1b6348] hover:bg-emerald-900"
+                    onClick={() =>
+                      addTool({ ...newPart(), tool: null, parts: [] })
+                    }
+                  >
+                    <Plus /> Add tool
+                  </Button>
+                  <EquipmentLibrary add={addTool} />
+                </>
+              }
+              beforeUndo={
+                <AssemblySchematic
+                  parts={positions}
+                  sections={sections.data}
+                  failed={sections.isError}
+                  tools={tools}
+                  active={active}
+                  choose={select}
+                />
+              }
+              item="row"
+              count={selection.length}
+              {...actions}
+              save={save}
+              remove={remove}
+              duplicate={duplicate}
+              discard={() => {
+                clearSelection();
+                setMissingAtSave(new Set());
+                actions.discard();
+              }}
+              undo={() => {
+                clearSelection();
+                actions.undo();
+              }}
+              redo={() => {
+                clearSelection();
+                actions.redo();
+              }}
+            />
+            {visibleErrors.size > 0 && (
+              <div
+                role="alert"
+                className="mx-4 mb-3 max-h-32 overflow-y-auto rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive"
+              >
+                <p className="font-semibold">
+                  {visibleErrors.size}{" "}
+                  {visibleErrors.size === 1 ? "cell needs" : "cells need"}{" "}
+                  attention before saving
+                </p>
+                <ul>
+                  {Array.from(visibleErrors.values(), (error) => (
+                    <li key={error.id}>
+                      <button
+                        type="button"
+                        className="py-1 text-left hover:underline"
+                        id={`${error.id}-error`}
+                        onClick={() => focusError(error)}
+                      >
+                        {error.message}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!tools.length && (
+              <p className="border-t px-4 py-5 text-sm text-muted-foreground">
+                Add the first tool or choose a size from the equipment library.
+              </p>
+            )}
+            {tools.length > 0 && (
               <>
-                <Button
-                  size="sm"
-                  className="bg-[#1b6348] hover:bg-emerald-900"
-                  onClick={() =>
-                    addTool({ ...newPart(), tool: null, parts: [] })
-                  }
-                >
-                  <Plus /> Add tool
-                </Button>
-                <EquipmentLibrary add={addTool} />
+                {grid()}
+                <footer className={gridStyles.footer}>
+                  <span>
+                    {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
+                    {checked.size} selected
+                  </span>
+                  {positions.length > 0 && firstUnselected < 0 && (
+                    <span>
+                      Preview · Top MD <b>{fmt(positions[0]?.topFt)} ft</b> ·
+                      Bottom MD <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
+                    </span>
+                  )}
+                </footer>
               </>
-            }
-            beforeUndo={
-              <AssemblySchematic
-                parts={positions}
-                sections={sections.data}
-                failed={sections.isError}
-                tools={tools}
-                active={active}
-                choose={select}
-              />
-            }
-            invalid={invalidInputs}
-            item="row"
-            count={selection.length}
-            {...actions}
-            save={save}
-            remove={remove}
-            duplicate={duplicate}
-            discard={() => {
-              clearSelection();
-              setMissingAtSave(new Set());
-              actions.discard();
-            }}
-            undo={() => {
-              clearSelection();
-              actions.undo();
-            }}
-            redo={() => {
-              clearSelection();
-              actions.redo();
+            )}
+          </article>
+          <SubmergedString
+            assembly={result}
+            tools={tools}
+            active={active}
+            choose={(toolId, id) => {
+              expand(toolId);
+              select(id);
+              requestAnimationFrame(() =>
+                document.getElementById(fieldId(id, "length"))?.focus(),
+              );
             }}
           />
-          {visibleErrors.size > 0 && (
-            <div
-              role="alert"
-              className="mx-4 mb-3 max-h-32 overflow-y-auto rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive"
-            >
-              <p className="font-semibold">
-                {visibleErrors.size}{" "}
-                {visibleErrors.size === 1 ? "cell needs" : "cells need"}{" "}
-                attention before saving
-              </p>
-              <ul>
-                {Array.from(visibleErrors.values(), (error) => (
-                  <li key={error.id}>
-                    <button
-                      type="button"
-                      className="py-1 text-left hover:underline"
-                      id={`${error.id}-error`}
-                      onClick={() => focusError(error)}
-                    >
-                      {error.message}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {tools.length > 0 && (
-            <>
-              {grid()}
-              <footer className={gridStyles.footer}>
-                <span>
-                  {tools.length} tool{tools.length === 1 ? "" : "s"} ·{" "}
-                  {checked.size} selected
-                </span>
-                {positions.length > 0 && firstUnselected < 0 && (
-                  <span>
-                    Preview · Top MD <b>{fmt(positions[0]?.topFt)} ft</b> ·
-                    Bottom MD <b>{fmt(positions.at(-1)?.bottomFt)} ft</b>
-                  </span>
-                )}
-              </footer>
-            </>
-          )}
-        </article>
+        </div>
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleCheck, Info } from "lucide-react";
+import { ArrowUpRight, ChartPie, CircleCheck, Info } from "lucide-react";
 import Link from "next/link";
 import type { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { numeric } from "@/app/wellbore/_lib/model";
@@ -17,11 +17,9 @@ const inputs = [
 export function OperatingInputs({
   value,
   commit,
-  endEdit,
 }: {
   value: Operating;
-  commit: (next: Operating, field: string) => void;
-  endEdit: () => void;
+  commit: (next: Operating) => void;
 }) {
   const errors = operatingErrors(value);
   return (
@@ -41,8 +39,7 @@ export function OperatingInputs({
               value={value[key]}
               aria-invalid={!!errors[key]}
               aria-describedby={errors[key] ? `${key}-error` : undefined}
-              onBlur={endEdit}
-              onChange={(e) => commit({ ...value, [key]: e.target.value }, key)}
+              onChange={(e) => commit({ ...value, [key]: e.target.value })}
             />
             <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
               {unit}
@@ -126,8 +123,13 @@ export function Checks({
     <aside className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs">
       <div className="space-y-4 p-4 tabular-nums">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">Submerged string</h2>
-          <span className="text-sm font-semibold">{fmt(length)} ft</span>
+          <h2 className="flex items-center gap-2 font-semibold">
+            <ChartPie className="size-4 text-sky-700" />
+            Submerged summary
+          </h2>
+          <span className="rounded-md bg-sky-50 px-2 py-1 text-sm font-semibold text-sky-900">
+            {fmt(length)} ft
+          </span>
         </div>
         {length != null && length > 0 && pipe !== null && (
           <div className="h-2 overflow-hidden rounded-full bg-sky-600">
@@ -138,7 +140,7 @@ export function Checks({
           </div>
         )}
         {(inserted || below !== null) && (
-          <dl className="grid gap-3 text-sm">
+          <dl className="grid gap-2.5 text-sm">
             {(
               [
                 ["Drill pipe", pipe, "ft", "bg-emerald-700"],
@@ -181,7 +183,7 @@ export function Checks({
         )}
       </div>
       <section
-        className="space-y-2 border-t px-4 py-3 text-xs"
+        className="space-y-2 border-t bg-zinc-50/70 px-4 py-3 text-xs"
         aria-live="polite"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
