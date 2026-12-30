@@ -49,6 +49,16 @@ export const operatingSchema = z
     od: optionalDecimal,
     bore: optionalDecimal,
     pressure: optionalDecimal,
+    // Stored alongside the pipe geometry, including the surface fill pipe.
+    specs: z
+      .record(
+        z.union([z.uuid(), z.literal("uniform")]),
+        z.strictObject({
+          weight: optionalDecimal.refine((v) => !v || Number(v) > 0),
+          grade: z.string().trim().max(40),
+        }),
+      )
+      .optional(),
   })
   .refine(
     ({ bit, total, start, od, bore }) =>

@@ -5,7 +5,8 @@ import {
 } from "@daily-drilling-report/validations";
 import { numeric } from "@/app/wellbore/_lib/model";
 import { api } from "@/lib/api";
-import type { Part, Tool } from "@/types/equipment.type";
+import { blank } from "@/lib/equipment";
+import type { Equipment, Part, Tool } from "@/types/equipment.type";
 
 function dimensions(row: Part) {
   return {
@@ -29,8 +30,14 @@ function toPart(row: {
     bore: String(row.inner_diameter ?? ""),
   };
 }
-export function toTools(grid: AssemblyGrid): Tool[] {
-  return grid.rows.map((row) =>
+export function fromGrid(grid: AssemblyGrid): Equipment {
+  const { specs, od, bore, ...depths } = grid.operating ?? {
+    ...blank.operating,
+    specs: undefined,
+    od: "",
+    bore: "",
+  };
+  const tools: Tool[] = grid.rows.map((row) =>
     row.mode === "simple"
       ? { ...toPart(row), tool: row.tool, parts: [] }
       : {
@@ -43,6 +50,32 @@ export function toTools(grid: AssemblyGrid): Tool[] {
           parts: row.sections.map(toPart),
         },
   );
+  // Materialize the legacy surface pipe once. Its temporary ID must stay
+  // stable across renders so the editor can compare drafts with the baseline.
+  if (od) {
+    const fixed = grid.rows.reduce(
+      (sum, row) =>
+        sum +
+        (row.mode === "simple"
+          ? row.length
+          : row.sections.reduce((total, part) => total + part.length, 0)),
+      0,
+    );
+    const length = Number((Number(depths.bit) - fixed).toFixed(4));
+    tools.unshift({
+      id: "uniform",
+      tool: "drill_pipe",
+      name: "",
+      length: length > 0 ? String(length) : "",
+      od,
+      bore,
+      parts: [],
+    });
+  }
+  return {
+    assembly: tools.map((t) => ({ ...t, ...specs?.[t.id] })),
+    operating: depths,
+  };
 }
 
 export const assemblyKey = ({ well_id }: AssemblyQuery) => [
@@ -60,15 +93,27 @@ export async function fetchAssembly(scope: AssemblyQuery, signal: AbortSignal) {
 export class SaveConflict extends Error {}
 export function assemblyPayload({
   well_id,
-  operating,
+  equipment,
   revision,
-  tools,
 }: AssemblyQuery & {
   revision: string | null;
-  tools: Tool[];
-  operating: AssemblyGrid["operating"];
+  equipment: Equipment;
   snapshotId?: string;
 }) {
+  const tools = equipment.assembly.map((t) =>
+    t.id === "uniform" ? { ...t, id: crypto.randomUUID() } : t,
+  );
+  const specs = Object.fromEntries(
+    tools
+      .filter((t) => t.weight || t.grade)
+      .map((t) => [t.id, { weight: t.weight ?? "", grade: t.grade ?? "" }]),
+  );
+  const operating = {
+    ...equipment.operating,
+    od: "",
+    bore: "",
+    ...(Object.keys(specs).length ? { specs } : {}),
+  };
   const rows = tools.map((row) => {
     const base = { id: row.id, tool: row.tool };
     return row.parts.length

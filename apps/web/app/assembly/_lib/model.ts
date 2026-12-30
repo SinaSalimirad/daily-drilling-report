@@ -10,7 +10,7 @@ export const newPart = (): Part => ({
   bore: "",
 });
 export function partErrors(p: Part, component = false) {
-  const errors: Partial<Record<keyof Part, string>> = diameterErrors(p, true);
+  const errors: Partial<Record<keyof Part, string>> = diameterErrors(p);
   if (component && !p.name.trim()) errors.name = "Enter a component name.";
   if (component && p.name.trim().length > 128)
     errors.name = "Use at most 128 characters.";
@@ -20,7 +20,6 @@ export function partErrors(p: Part, component = false) {
   return errors;
 }
 
-// Assembly previews start at the surface. Drill String uses the operating bit depth.
 export function surfacePositions(tools: Result["assembly"]["tools"]) {
   let depth: number | null = 0;
   return tools.flatMap((tool) =>

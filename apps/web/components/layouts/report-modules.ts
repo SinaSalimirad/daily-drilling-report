@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import type { ModuleGroup } from "./_types/report-module";
-import { DrillStringIcon } from "./drill-string-icon";
+
 export const moduleGroups = [
   {
     name: "Well",
@@ -61,14 +61,14 @@ export const moduleGroups = [
         name: "Assembly",
         icon: Boxes,
         description: "Drill string components and dimensions",
-        fields: ["Tool", "Mode", "Length", "Inner diameter", "Outer diameter"],
-      },
-      {
-        slug: "drill-string",
-        name: "Drill string",
-        icon: DrillStringIcon,
-        description: "Operating depths, drill pipe and submerged intervals",
         fields: [
+          "Tool",
+          "Mode",
+          "Length",
+          "Inner diameter",
+          "Outer diameter",
+          "Weight",
+          "Grade",
           "Bit MD",
           "Total MD",
           "Surface return MD",

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 type EditToolbarProps = {
-  title: string;
+  title: string | React.ReactElement;
   dirty: boolean;
   busy?: boolean;
   invalid?: boolean;
@@ -19,12 +19,14 @@ export function GridToolbar({
   count,
   remove,
   duplicate,
+  beforeUndo,
   ...actions
 }: EditToolbarProps & {
   item: string;
   count: number;
   remove: () => void;
   duplicate: () => void;
+  beforeUndo?: React.ReactNode;
 }) {
   return (
     <EditToolbar {...actions}>
@@ -48,6 +50,7 @@ export function GridToolbar({
       >
         <Copy />
       </Button>
+      {beforeUndo}
     </EditToolbar>
   );
 }
@@ -67,8 +70,12 @@ export function EditToolbar({
 }: EditToolbarProps & { children?: React.ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 p-4">
-      <div className="flex items-center gap-3">
-        <h2 className="font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        {typeof title === "string" ? (
+          <h2 className="font-semibold">{title}</h2>
+        ) : (
+          title
+        )}
         {dirty && (
           <span className="text-xs font-medium text-amber-700">
             Unsaved changes

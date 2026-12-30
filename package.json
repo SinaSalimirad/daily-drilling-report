@@ -11,7 +11,7 @@
     "dev:web": "bun run --filter @daily-drilling-report/web dev",
     "dev:api": "bun run --filter @daily-drilling-report/api dev",
     "build": "bun run --filter '@daily-drilling-report/*' build",
-    "test": "bun test apps/api/tests packages/calc/tests",
+    "test": "bun test apps/api/tests apps/web/tests packages/calc/tests",
     "scan:fs": "trivy fs --config .github/trivy-fs.yml --no-progress .",
     "typecheck": "bun run --filter '@daily-drilling-report/*' typecheck",
     "lint": "biome lint .",

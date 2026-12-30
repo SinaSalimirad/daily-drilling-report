@@ -1,6 +1,19 @@
 import type { Transaction } from "../src/client";
 import * as schema from "../src/schema";
 
+const pipe5 = {
+  outer_diameter: 5,
+  inner_diameter: 4.276,
+  weight: "19.5",
+  grade: "S-135",
+};
+const pipe4Half = {
+  outer_diameter: 4.5,
+  inner_diameter: 3.826,
+  weight: "16.6",
+  grade: "S-135",
+};
+
 // Keep the same well IDs across resets for the web app’s well selector.
 export const wells = [
   {
@@ -8,6 +21,7 @@ export const wells = [
     name: "Demo 01 · Drilling",
     total: 8500,
     bit: 8500,
+    pipes: [{ ...pipe5, length: 7177 }],
     weight: 87,
     speed: 107,
     pressure: 3200,
@@ -17,6 +31,10 @@ export const wells = [
     name: "Demo 02 · Circulating",
     total: 10350,
     bit: 9700,
+    pipes: [
+      { ...pipe5, length: 5377 },
+      { ...pipe4Half, length: 3000 },
+    ],
     weight: 94,
     speed: 82,
     pressure: 2700,
@@ -26,23 +44,13 @@ export const wells = [
     name: "Demo 03 · Setup",
     total: 7100,
     bit: 7100,
+    pipes: [{ ...pipe5, length: 5777 }],
     weight: 78,
     speed: null,
     pressure: null,
   },
 ] as const;
 export type DemoWell = (typeof wells)[number];
-
-function operating(w: DemoWell) {
-  return {
-    start: "0",
-    bit: String(w.bit),
-    total: String(w.total),
-    od: "5",
-    bore: "4.276",
-    pressure: String(w.pressure ?? ""),
-  };
-}
 
 async function wellbore(tx: Transaction, w: DemoWell) {
   // Type, bottom MD, planned TD, hole size, casing OD, bore ID, weight, grade.
@@ -96,10 +104,6 @@ export async function geometry(tx: Transaction, w: DemoWell) {
   await wellbore(tx, w);
   const well_id = w.id;
   const grid_id = crypto.randomUUID();
-  await tx
-    .insert(schema.assemblyGrid)
-    .values({ id: grid_id, well_id, operating: operating(w) });
-
   // Surface to bit. Keep every SVG visible in the first well, with detailed
   // collars in the other wells to exercise component editing.
   const collar = [
@@ -133,18 +137,50 @@ export async function geometry(tx: Transaction, w: DemoWell) {
     ["bit_sub", 3, 6.5, 2.25],
     ["drill_bit", 1, 8.5, 2],
   ] as const;
-  const pipeLength = w.bit - lower.reduce((sum, [, length]) => sum + length, 0);
-  const tools = [["drill_pipe", pipeLength, 5, 4.276], ...lower] as const;
+  const lengthFt =
+    w.pipes.reduce((sum, p) => sum + p.length, 0) +
+    lower.reduce((sum, [, length]) => sum + length, 0);
+  if (lengthFt !== w.bit)
+    throw Error(
+      `${w.name}: string length ${lengthFt} ft differs from Bit MD ${w.bit} ft.`,
+    );
+
+  const pipes = w.pipes.map((pipe) => ({ ...pipe, id: crypto.randomUUID() }));
+  await tx.insert(schema.assemblyGrid).values({
+    id: grid_id,
+    well_id,
+    operating: {
+      start: "0",
+      bit: String(w.bit),
+      total: String(w.total),
+      pressure: String(w.pressure ?? ""),
+      // All pipe geometry is defined by the ordered tool rows.
+      od: "",
+      bore: "",
+      specs: Object.fromEntries(
+        pipes.map(({ id, weight, grade }) => [id, { weight, grade }]),
+      ),
+    },
+  });
   const assembly_id = crypto.randomUUID();
   const detailed = w.id !== wells[0].id;
-  await tx.insert(schema.assembly).values(
-    tools.map(([tool, length, outer_diameter, inner_diameter], i) => {
-      const base = { grid_id, sort_order: i + 1, tool };
+  await tx.insert(schema.assembly).values([
+    ...pipes.map(({ id, length, outer_diameter, inner_diameter }, i) => ({
+      id,
+      grid_id,
+      sort_order: i + 1,
+      tool: "drill_pipe" as const,
+      length,
+      outer_diameter,
+      inner_diameter,
+    })),
+    ...lower.map(([tool, length, outer_diameter, inner_diameter], i) => {
+      const base = { grid_id, sort_order: pipes.length + i + 1, tool };
       return detailed && tool === "drill_collar"
         ? { ...base, id: assembly_id, mode: "detailed" as const }
         : { ...base, length, outer_diameter, inner_diameter };
     }),
-  );
+  ]);
   if (detailed)
     await tx
       .insert(schema.assemblySection)

@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   assemblyKey,
   assemblyPayload,
+  fromGrid,
   SaveConflict,
   saveAssembly,
-  toTools,
 } from "@/app/assembly/_lib/assembly-api";
 import { history } from "@/app/wellbore/_lib/grid";
 import { useReportDate, useSnapshot } from "@/components/report-date";
@@ -16,22 +16,19 @@ import { toast } from "@/components/ui/toast";
 import { blank } from "@/lib/equipment";
 import type { Equipment, Scope } from "@/types/equipment.type";
 
-export function useEquipment<K extends keyof Equipment>(
-  { storage, grid }: Scope,
-  key: K,
-) {
+export function useEquipment({ storage, grid }: Scope) {
   "use no memo";
   const client = useQueryClient();
-  const draftKey = ["equipment-draft", storage, key];
+  const draftKey = ["equipment-draft", storage];
   const snapshot = useSnapshot();
   const [date] = useReportDate();
   const day = date ? format(date, "yyyy-MM-dd") : "";
   const { data: legacy } = useQuery({
-    queryKey: ["legacy-equipment", grid.well_id, day, key],
+    queryKey: ["legacy-equipment", grid.well_id, day, grid.revision],
     enabled:
       !snapshot.id &&
       !!day &&
-      (key === "assembly" ? grid.revision === null : grid.operating === null),
+      (grid.revision === null || grid.operating === null),
     queryFn: () => {
       try {
         const raw = localStorage.getItem(
@@ -39,26 +36,28 @@ export function useEquipment<K extends keyof Equipment>(
         );
         if (!raw) return null;
         const old = JSON.parse(raw);
-        if (key === "operating") return operatingSchema.parse(old.operating);
-        if (!old.assembly?.length) return null;
-        return toTools(
-          assemblyPayload({
-            well_id: grid.well_id,
-            revision: null,
-            tools: old.assembly,
-            operating: null,
-          }),
+        const operating = operatingSchema.parse(
+          old.operating ?? { ...blank.operating, od: "", bore: "" },
         );
+        // A previous Assembly-only save may already contain the user's fixed tools.
+        const assembly =
+          grid.revision === null
+            ? (old.assembly ?? [])
+            : fromGrid(grid).assembly;
+        if (grid.revision !== null && !old.operating) return null;
+        const draft = assemblyPayload({
+          well_id: grid.well_id,
+          revision: null,
+          equipment: { assembly, operating },
+        });
+        return fromGrid({ ...draft, operating });
       } catch {
         return null;
       }
     },
   });
-  const saved: Equipment = {
-    assembly: toTools(grid),
-    operating: grid.operating ?? blank.operating,
-  };
-  type Draft = { value: Equipment[K]; baseline: string };
+  const saved = fromGrid(grid);
+  type Draft = { value: Equipment; baseline: string };
   const [draft, setDraft] = useState<Draft | null>(
     () => client.getQueryData<Draft | null>(draftKey) ?? null,
   );
@@ -66,10 +65,10 @@ export function useEquipment<K extends keyof Equipment>(
     setDraft(next);
     client.setQueryData(draftKey, next);
   }
-  const value = draft?.value ?? saved[key];
-  const [stack] = useState(() => history<Equipment[K]>());
+  const value = draft?.value ?? saved;
+  const [stack] = useState(() => history<Equipment>());
   const cell = useRef("");
-  const baseline = JSON.stringify(saved[key]);
+  const baseline = JSON.stringify(saved);
   const dirty = JSON.stringify(value) !== baseline;
   useEffect(() => {
     if (!dirty) return;
@@ -77,14 +76,14 @@ export function useEquipment<K extends keyof Equipment>(
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  function update(next: Equipment[K]) {
+  function update(next: Equipment) {
     updateDraft(
-      JSON.stringify(next) === JSON.stringify(saved[key])
+      JSON.stringify(next) === JSON.stringify(saved)
         ? null
         : { value: next, baseline: draft?.baseline ?? baseline },
     );
   }
-  function commit(next: Equipment[K], field = "") {
+  function commit(next: Equipment, field = "") {
     if (!field || cell.current !== field) stack.record(value);
     cell.current = field;
     update(next);
@@ -106,10 +105,13 @@ export function useEquipment<K extends keyof Equipment>(
         await client.cancelQueries({ queryKey });
         client.setQueryData(queryKey, result);
       }
+      void client.invalidateQueries({
+        queryKey: ["well-results", grid.well_id],
+      });
       reset();
       toast.add({
         type: "success",
-        title: key === "assembly" ? "Assembly saved" : "Drill string saved",
+        title: "Assembly saved",
       });
     },
     onError: (error) => {
@@ -122,7 +124,7 @@ export function useEquipment<K extends keyof Equipment>(
   });
   function save() {
     if (!dirty || mutation.isPending) return;
-    // A save on the other tab can advance the shared revision safely.
+
     if (draft && draft.baseline !== baseline) {
       toast.add({
         type: "error",
@@ -130,13 +132,12 @@ export function useEquipment<K extends keyof Equipment>(
       });
       return;
     }
-    const next = { ...saved, [key]: value };
+
     mutation.mutate({
       well_id: grid.well_id,
       snapshotId: snapshot.id,
       revision: grid.revision,
-      tools: next.assembly,
-      operating: key === "assembly" ? grid.operating : next.operating,
+      equipment: value,
     });
   }
   const actions = {
@@ -164,10 +165,9 @@ export function useEquipment<K extends keyof Equipment>(
       !snapshot.id &&
       !dirty &&
       legacy &&
-      (key === "assembly" ? grid.revision === null : grid.operating === null) &&
-      JSON.stringify(legacy) !== JSON.stringify(saved[key])
-        ? () => commit(legacy as Equipment[K])
+      (grid.revision === null || grid.operating === null) &&
+      JSON.stringify(legacy) !== JSON.stringify(saved)
+        ? () => commit(legacy)
         : null,
-    equipment: { ...saved, [key]: value },
   };
 }

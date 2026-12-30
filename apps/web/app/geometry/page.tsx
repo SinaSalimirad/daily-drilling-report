@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { StringLengthWarning } from "@/components/equipment/string-length-warning";
 import { Results } from "@/components/records/results";
 import { Loading, Summary, Workspace } from "@/components/records/workspace";
 import { fmt } from "@/lib/equipment";
@@ -12,6 +13,7 @@ function Geometry({ scope }: { scope: Scope }) {
   const string = assembly.inserted;
   return (
     <>
+      <StringLengthWarning assembly={assembly} />
       <Summary
         items={[
           ["Hole volume to TD", fmt(bore.toTotal?.volumeBbl), "bbl"],
@@ -50,7 +52,7 @@ function Geometry({ scope }: { scope: Scope }) {
       />
       <Results
         title="Submerged string"
-        link={["/drill-string", "Edit drill string"]}
+        link={["/assembly", "Edit assembly"]}
         empty="Set bit and surface return MD, then check the drill string dimensions."
         columns={[
           ["Interval"],
