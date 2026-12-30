@@ -49,6 +49,8 @@ type Props<R> = {
   };
   path?: string;
   hideAdd?: boolean;
+  addInToolbar?: boolean;
+  neutralGroupHeaders?: boolean;
   empty?: ReactNode;
   footer?: ReactNode;
 };
@@ -62,6 +64,8 @@ export function RecordGrid<R extends Row>({
   editor,
   path = "rows",
   hideAdd,
+  addInToolbar,
+  neutralGroupHeaders,
   empty,
   footer,
 }: Props<R>) {
@@ -71,6 +75,9 @@ export function RecordGrid<R extends Row>({
   const columns = groups.flatMap((g) => g.columns);
   const firstInput = columns.findIndex((c) => c.input !== undefined);
   const contentWidth = columns.reduce((sum, c) => sum + (c.width ?? 116), 0);
+  const secondaryGroup = neutralGroupHeaders
+    ? "h-9 border-l bg-zinc-100 text-zinc-800"
+    : styles.secondaryGroup;
   const { actions, errors, stale } = editor;
   function move(from: number, to: number) {
     if (rows[from] && rows[to] && from !== to)
@@ -98,6 +105,17 @@ export function RecordGrid<R extends Row>({
     : (firstError ??
       errors.get(path) ??
       (errors.size ? "Check the highlighted fields before saving." : null));
+  const addButton = !hideAdd && (
+    <Button
+      variant={addInToolbar ? "outline" : "ghost"}
+      size={addInToolbar ? "sm" : "default"}
+      className={addInToolbar ? undefined : styles.add}
+      onClick={() => add()}
+    >
+      <Plus />
+      Add {item}
+    </Button>
+  );
   return (
     <article
       className={styles.panel}
@@ -116,6 +134,7 @@ export function RecordGrid<R extends Row>({
         title={title}
         item={item}
         count={selected.length}
+        beforeUndo={addInToolbar && addButton}
         remove={() => {
           change(rows.filter((r) => !checked.includes(r.key)));
           select([]);
@@ -169,9 +188,7 @@ export function RecordGrid<R extends Row>({
                 <TableHead
                   key={g.name}
                   colSpan={g.columns.length}
-                  className={
-                    i % 2 ? styles.secondaryGroup : styles.primaryGroup
-                  }
+                  className={i % 2 ? secondaryGroup : styles.primaryGroup}
                 >
                   {g.name}
                 </TableHead>
@@ -285,12 +302,7 @@ export function RecordGrid<R extends Row>({
       {!rows.length && (
         <p className={styles.empty}>{empty ?? `Add a ${item} to begin.`}</p>
       )}
-      {!hideAdd && (
-        <Button variant="ghost" className={styles.add} onClick={() => add()}>
-          <Plus />
-          Add {item}
-        </Button>
-      )}
+      {!addInToolbar && addButton}
       <footer className={styles.footer}>
         <span>
           {rows.length} {item}

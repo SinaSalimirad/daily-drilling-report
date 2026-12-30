@@ -11,10 +11,12 @@ import { cn } from "@/lib/utils";
 export function Workspace({
   title,
   description,
+  action,
   children,
 }: {
   title: string;
   description: string;
+  action?: ReactNode;
   children: (scope: Scope) => ReactNode;
 }) {
   const wells = useActiveWell();
@@ -30,10 +32,15 @@ export function Workspace({
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-        {well && report && (
-          <strong className="truncate rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-950">
-            Report #{report.report_no} · {report.date}
-          </strong>
+        {well && (report || action) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {report && (
+              <strong className="truncate rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-950">
+                Report #{report.report_no} · {report.date}
+              </strong>
+            )}
+            {action}
+          </div>
         )}
       </header>
       {scope ? (

@@ -84,7 +84,7 @@ export const moduleGroups = [
         fields: [
           "Model",
           "Stroke length",
-          "Routing",
+          "Status",
           "Liner diameter",
           "Efficiency (%)",
           "Strokes per minute",
