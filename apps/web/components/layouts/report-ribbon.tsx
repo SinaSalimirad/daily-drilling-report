@@ -1,9 +1,16 @@
 "use client";
 
-import { ChevronDown, ChevronUp, FolderOpen, Printer } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FolderOpen,
+  Printer,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useState } from "react";
+import { useReport } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,11 +21,14 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useExportReport } from "@/hooks/use-export-report";
 import { moduleGroups } from "./report-modules";
 import { CommandGroup } from "./ribbon-group";
 import { ribbonTabs } from "./ribbon-tabs";
 
 function FileMenu() {
+  const { report } = useReport();
+  const pdf = useExportReport();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -35,6 +45,18 @@ function FileMenu() {
         <DropdownMenuItem render={<Link href="/" />}>
           <FolderOpen /> All modules
         </DropdownMenuItem>
+        {report ? (
+          <DropdownMenuItem
+            disabled={pdf.isPending}
+            onClick={() => pdf.mutate(report)}
+          >
+            <Download /> {pdf.isPending ? "Exporting…" : "Export PDF"}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem render={<Link href="/reports" />}>
+            <Download /> Export PDF…
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => window.print()}>
           <Printer /> Print
         </DropdownMenuItem>

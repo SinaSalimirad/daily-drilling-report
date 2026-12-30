@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, FilePlus2, Files } from "lucide-react";
+import { ArrowLeft, Download, FilePlus2, Files } from "lucide-react";
 import { card, heading } from "@/components/equipment/geometry";
 import { Loading, Workspace } from "@/components/records/workspace";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useDailyReports } from "@/hooks/use-daily-reports";
+import { useExportReport } from "@/hooks/use-export-report";
 
 function ReportList() {
+  const pdf = useExportReport();
   const { well_id, report, select, day, reports, existing, list, generate } =
     useDailyReports();
   if (!list.data) return <Loading query={list} />;
@@ -61,7 +63,7 @@ function ReportList() {
             <TableHead>Report number</TableHead>
             <TableHead>Date</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -80,7 +82,19 @@ function ReportList() {
                     ? "Open"
                     : "Saved"}
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="flex items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title="Download the saved report"
+                  disabled={!r.available || pdf.isPending}
+                  onClick={() => pdf.mutate(r)}
+                >
+                  <Download />
+                  {pdf.isPending && pdf.variables.id === r.id
+                    ? "Exporting…"
+                    : "Export PDF"}
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

@@ -7,6 +7,7 @@ import {
   wellboreGridSchema,
 } from "@daily-drilling-report/validations";
 import { Elysia, status } from "elysia";
+import { buildDailyReport } from "./daily-report";
 import { buildDocument, editSections, ReportConflict } from "./document";
 
 import { editSnapshot, readSnapshot } from "./service";
@@ -44,6 +45,16 @@ export const snapshotRoutes = new Elysia({ prefix: "/snapshots" })
       return result;
     },
     { body: createSnapshotSchema },
+  )
+  .get(
+    "/:id/dmr",
+    async ({ params, query, set }) => {
+      const row = await snapshotRepository.find(params.id, query.well_id);
+      if (!row?.document) return missing();
+      set.headers["cache-control"] = "no-store";
+      return buildDailyReport(row, readSnapshot(row.document, query.well_id));
+    },
+    { params: snapshotParamsSchema, query: snapshotQuerySchema },
   )
   .get(
     "/:id",
