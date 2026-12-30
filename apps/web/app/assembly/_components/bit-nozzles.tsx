@@ -1,22 +1,31 @@
 "use client";
 import { calculateBitHydraulics } from "@daily-drilling-report/calc";
 import {
+  assemblyBitDiameter,
   type BitResponse,
   deleteBitSchema,
   saveBitSchema,
 } from "@daily-drilling-report/validations";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Aperture, Trash2 } from "lucide-react";
 import { numeric } from "@/app/wellbore/_lib/model";
 import { card, heading } from "@/components/equipment/geometry";
 import { RecordGrid } from "@/components/records/grid";
-import { Loading, Workspace } from "@/components/records/workspace";
+import { useReport } from "@/components/report-date";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useRecordEditor } from "@/hooks/use-record-editor";
 import { fmt } from "@/lib/equipment";
 import { bits, type Scope } from "@/lib/records";
 import { cn } from "@/lib/utils";
+import type { Scope as AssemblyScope } from "@/types/equipment.type";
 
 type Nozzle = { key: string; size: string; count: string };
 function create(source?: Nozzle): Nozzle {
@@ -38,14 +47,20 @@ function group(row: Nozzle) {
 }
 const fields = [
   ["bit_type", "Bit type", "", false],
-  ["diameter_in", "Nominal diameter", "in", true],
   ["discharge_coefficient", "Discharge coefficient", "Cd", true],
   ["known_tfa_in2", "Known TFA", "in²", false],
 ] as const;
-function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
+function BitEditor({
+  scope,
+  bit,
+  diameter,
+}: {
+  scope: Scope;
+  bit: BitResponse["bit"];
+  diameter: number | null;
+}) {
   const initial = {
     bit_type: bit?.bit_type ?? "",
-    diameter_in: String(bit?.diameter_in ?? ""),
     discharge_coefficient: String(bit?.discharge_coefficient ?? 0.95),
     known_tfa_in2: String(bit?.known_tfa_in2 ?? ""),
     nozzles:
@@ -66,7 +81,7 @@ function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
             revision,
             bit: {
               bit_type: v.bit_type.trim() || null,
-              diameter_in: numeric(v.diameter_in),
+              diameter_in: diameter,
               discharge_coefficient: numeric(v.discharge_coefficient),
               known_tfa_in2: numeric(v.known_tfa_in2),
               nozzles: v.nozzles.map(group),
@@ -82,7 +97,7 @@ function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
     <>
       <article className={card} inert={editor.actions.busy}>
         <header className={heading}>
-          <h2 className="font-semibold">Bit specifications</h2>
+          <h2 className="font-semibold">Bit settings</h2>
           {bit && (
             <Button
               variant="ghost"
@@ -91,16 +106,21 @@ function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
               onClick={() => change({ ...value, remove: !value.remove })}
             >
               <Trash2 />
-              {value.remove ? "Restore bit" : "Remove bit"}
+              {value.remove ? "Keep settings" : "Clear settings"}
             </Button>
           )}
         </header>
         {value.remove ? (
           <p className="px-4 pb-4 text-sm text-destructive">
-            Saving will delete this bit and all nozzle groups.
+            Saving will clear the nozzle settings for this well or report. The
+            Drill Bit row stays in Assembly.
           </p>
         ) : (
-          <div className="grid gap-4 px-4 pb-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 px-4 pb-5 sm:grid-cols-3">
+            <p className="text-sm text-muted-foreground sm:col-span-3">
+              Assembly bit diameter{" "}
+              <strong className="text-foreground">{fmt(diameter)} in</strong>
+            </p>
             {fields.map(([key, title, unit, required]) => {
               const error = editor.errors.get(`bit.${key}`);
               return (
@@ -143,7 +163,14 @@ function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
           change({ ...value, nozzles, remove: false }, field)
         }
         create={create}
-        editor={editor}
+        editor={{
+          ...editor,
+          actions: {
+            ...editor.actions,
+            invalid:
+              editor.actions.invalid || (!value.remove && diameter === null),
+          },
+        }}
         empty={
           value.remove
             ? "Bit marked for removal."
@@ -195,21 +222,101 @@ function BitEditor({ scope, bit }: { scope: Scope; bit: BitResponse["bit"] }) {
     </>
   );
 }
-function BitData({ scope }: { scope: Scope }) {
+export function BitNozzles({ wellId, grid }: AssemblyScope) {
+  const { report } = useReport();
+  const scope = { well_id: wellId, snapshot_id: report?.id };
   const query = useQuery(bits.query(scope));
-  return query.data ? (
-    <BitEditor scope={scope} bit={query.data.bit} />
-  ) : (
-    <Loading query={query} />
-  );
-}
-export default function BitPage() {
+  const bit = query.data?.bit;
+  const diameter = assemblyBitDiameter(grid.rows);
+  const tfa = bit
+    ? calculateBitHydraulics({
+        knownTfaIn2: bit.known_tfa_in2,
+        flowGpm: null,
+        mudWeightPpg: null,
+        nozzles: bit.nozzles,
+      }).tfaIn2
+    : null;
+
   return (
-    <Workspace
-      title="Bit & nozzles"
-      description="Define the selected bit and group nozzles by size. Save both together."
-    >
-      {(scope) => <BitData scope={scope} />}
-    </Workspace>
+    <section className={card}>
+      <header className={heading}>
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Aperture className="size-4 text-emerald-800" />
+          Bit &amp; nozzles
+        </h2>
+        {query.data && (diameter !== null || bit) && (
+          <Dialog>
+            <DialogTrigger render={<Button size="sm" variant="outline" />}>
+              Edit nozzles
+            </DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+              <DialogTitle>Bit &amp; nozzles</DialogTitle>
+              <DialogDescription>
+                Group nozzles by size or enter a known total flow area.
+              </DialogDescription>
+              {diameter === null && (
+                <p className="text-sm text-muted-foreground">
+                  Save a single Drill Bit row in Assembly before saving nozzle
+                  settings.
+                </p>
+              )}
+              <BitEditor scope={scope} bit={bit ?? null} diameter={diameter} />
+            </DialogContent>
+          </Dialog>
+        )}
+      </header>
+      <div className="space-y-2 border-t px-4 py-3 text-sm">
+        {query.isError ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2"
+            role="alert"
+          >
+            <p>Could not load nozzle settings.</p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void query.refetch()}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : query.isPending ? (
+          <p className="text-muted-foreground">Loading nozzle settings…</p>
+        ) : (
+          <>
+            {diameter === null ? (
+              <p className="text-muted-foreground">
+                Save a single Drill Bit row with its OD to set the bit diameter.
+              </p>
+            ) : (
+              <p className="font-medium tabular-nums">
+                {fmt(diameter)} in{bit?.bit_type && ` · ${bit.bit_type}`}
+              </p>
+            )}
+            {bit ? (
+              <>
+                {!!bit.nozzles.length && (
+                  <p className="wrap-anywhere text-muted-foreground tabular-nums">
+                    {bit.nozzles
+                      .map(({ count, size }) => `${count} × ${size}/32″`)
+                      .join(" + ")}
+                  </p>
+                )}
+                <p className="tabular-nums">
+                  {bit.known_tfa_in2 == null ? "TFA" : "Known TFA"}{" "}
+                  <strong>{fmt(tfa)} in²</strong>
+                </p>
+              </>
+            ) : (
+              diameter !== null && (
+                <p className="text-muted-foreground">
+                  Add nozzle groups or enter a known TFA.
+                </p>
+              )
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }

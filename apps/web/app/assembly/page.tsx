@@ -22,6 +22,7 @@ import { useEquipment } from "@/hooks/use-equipment";
 import { fmt, operatingErrors, preview, toolName } from "@/lib/equipment";
 import type { Part, Scope, Tool } from "@/types/equipment.type";
 import { AssemblySchematic } from "./_components/assembly-schematic";
+import { BitNozzles } from "./_components/bit-nozzles";
 import {
   Calculated,
   GeometryColumns,
@@ -552,6 +553,7 @@ function Editor(scope: Scope) {
             <OperatingInputs value={operating} commit={editOperating} />
             <StringLengthWarning assembly={result} editing />
           </article>
+          <BitNozzles {...scope} />
           <Checks
             tools={tools}
             value={operating}

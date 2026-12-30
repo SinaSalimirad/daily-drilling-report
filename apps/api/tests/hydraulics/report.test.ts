@@ -49,6 +49,31 @@ describe("GET /hydraulics/report", () => {
 });
 
 describe("calculateWellReport", () => {
+  test("bit HSI uses the Assembly diameter and falls back for older reports without a bit row", () => {
+    const doc = createSnapshot();
+    if (!doc.bit) throw Error("Missing test bit");
+    doc.bit.diameter_in = 8.5;
+    const run = () => calculateWellReport(doc, null).hydraulics.bit;
+    const legacy = run();
+    expect(legacy?.hsi).toBeGreaterThan(0);
+
+    const row = {
+      id: crypto.randomUUID(),
+      mode: "simple" as const,
+      tool: "drill_bit" as const,
+      length: 1,
+      outer_diameter: 7.875,
+      inner_diameter: 2,
+    };
+    doc.assembly.rows.push(row);
+    const updated = run();
+    expect(updated?.pressureLossPsi).toBe(legacy?.pressureLossPsi);
+    expect(updated?.hsi).toBeGreaterThan(legacy?.hsi ?? 0);
+
+    doc.assembly.rows.push({ ...row, id: crypto.randomUUID() });
+    expect(run()?.hsi).toBeNull();
+  });
+
   test("missing selection keeps geometry and flow without using pit density or a fallback sample", () => {
     const doc = createSnapshot();
     doc.mudProperties[1].selected_for_hydraulics = false;

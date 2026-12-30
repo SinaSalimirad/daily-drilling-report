@@ -1,6 +1,5 @@
 import {
   Activity,
-  Aperture,
   Boxes,
   ChartSpline,
   Cylinder,
@@ -75,19 +74,7 @@ export const moduleGroups = [
           "Pipe OD",
           "Pipe ID",
           "Standpipe pressure",
-        ],
-      },
-      {
-        slug: "bit",
-        name: "Bit & nozzles",
-        icon: Aperture,
-        description: "Nominal diameter, discharge coefficient and flow area",
-        fields: [
-          "Bit type",
-          "Diameter",
-          "Discharge coefficient",
-          "Known TFA",
-          "Nozzle groups",
+          "Bit & nozzles",
         ],
       },
       {

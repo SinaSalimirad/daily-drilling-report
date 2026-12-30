@@ -1,5 +1,8 @@
 import { type BoreSection, calculateReport } from "@daily-drilling-report/calc";
-import type { SnapshotDocument } from "@daily-drilling-report/validations";
+import {
+  assemblyBitDiameter,
+  type SnapshotDocument,
+} from "@daily-drilling-report/validations";
 import { selectHydraulicsSample } from "../mud/service";
 
 type Source = Omit<SnapshotDocument, "version" | "inventory" | "wellbores"> & {
@@ -85,7 +88,9 @@ export function calculateWellReport(
       rheology: sample?.rheology,
       bit: bit
         ? {
-            bitDiameterIn: bit.diameter_in,
+            bitDiameterIn: rows.some((row) => row.tool === "drill_bit")
+              ? assemblyBitDiameter(rows)
+              : bit.diameter_in,
             dischargeCoefficient: bit.discharge_coefficient,
             knownTfaIn2: bit.known_tfa_in2,
             nozzles: bit.nozzles,

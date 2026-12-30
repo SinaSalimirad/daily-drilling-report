@@ -131,3 +131,13 @@ export const assemblyGridSchema = assemblyQuerySchema
 
 export type AssemblyQuery = z.infer<typeof assemblyQuerySchema>;
 export type AssemblyGrid = z.infer<typeof assemblyGridSchema>;
+
+// The largest OD represents the nominal diameter of a detailed bit.
+export function assemblyBitDiameter(rows: AssemblyGrid["rows"]): number | null {
+  const bits = rows.filter((row) => row.tool === "drill_bit");
+  if (bits.length !== 1) return null;
+  const bit = bits[0];
+  return bit.mode === "simple"
+    ? bit.outer_diameter
+    : Math.max(...bit.sections.map((section) => section.outer_diameter));
+}
