@@ -21,7 +21,11 @@ export const wells = [
     name: "Demo 01 · Drilling",
     total: 8500,
     bit: 8500,
-    pipes: [{ ...pipe5, length: 7177 }],
+    // Seven pipe runs plus the thirteen tools below exercise the 20-row DMR.
+    pipes: [1200, 1150, 1100, 1050, 1000, 900, 777].map((length) => ({
+      ...pipe5,
+      length,
+    })),
     weight: 87,
     speed: 107,
     pressure: 3200,
@@ -222,7 +226,7 @@ export async function pumps(tx: Transaction, w: DemoWell) {
       sort_order: 1,
       model: "F-1600",
       stroke_length: 12,
-      routed: w.speed === null ? null : true,
+      routed: w.speed !== null,
     },
     {
       well_id,
@@ -289,7 +293,23 @@ export async function fluids(tx: Transaction, w: DemoWell) {
       rpm_600: 60,
       rpm_300: 35,
     },
-    { ...sample, sort_order: 2, selected_for_hydraulics: w.speed !== null },
+    ...(w.id === wells[0].id
+      ? [
+          {
+            ...sample,
+            sort_order: 2,
+            depth: 2300,
+            flowline_temp: 109,
+            rpm_600: 62,
+            rpm_300: 37,
+          },
+        ]
+      : []),
+    {
+      ...sample,
+      sort_order: w.id === wells[0].id ? 3 : 2,
+      selected_for_hydraulics: w.speed !== null,
+    },
     {
       well_id,
       mud_id: reserve,
@@ -356,4 +376,28 @@ export async function fluids(tx: Transaction, w: DemoWell) {
       is_onloop: false,
     },
   ]);
+}
+
+export async function chemicals(tx: Transaction, well_id: string) {
+  const stock = [
+    { name: "Barite", size: 1.5, unit: "mt", initial: 164, used: 2 },
+    { name: "Lime", size: 25, unit: "kg", initial: 98, used: 1 },
+    {
+      name: "Sodium Chloride (Salt)",
+      size: 1,
+      unit: "mt",
+      initial: 56,
+      used: 4,
+    },
+    { name: "Xanthan Gum", size: 25, unit: "kg", initial: 40, used: 0 },
+  ] as const;
+  for (const { name, size, unit, initial, used } of stock) {
+    const [item] = await tx
+      .insert(schema.product)
+      .values({ name, size, unit })
+      .returning({ id: schema.product.id });
+    await tx
+      .insert(schema.inventory)
+      .values({ well_id, product_id: item.id, initial, used });
+  }
 }

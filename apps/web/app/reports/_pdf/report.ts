@@ -18,7 +18,13 @@ function sectionSize(size: number | null) {
   return size;
 }
 
-function header(form: Form, data: DailyReport, page: number, pages: number) {
+function header(
+  form: Form,
+  data: DailyReport,
+  page: number,
+  pages: number,
+  extra: number,
+) {
   const { text, line, grid } = form;
   text("DAILY DRILLING FLUIDS REPORT No.", 270, 630, 0.3, {
     bold: true,
@@ -66,11 +72,11 @@ function header(form: Form, data: DailyReport, page: number, pages: number) {
 
   const top = 4 - 60 / (173 / 14);
   line(34, top, 855, top, 1.3);
-  line(34, top, 34, 86, 1.7);
-  line(855, top, 855, 86, 1.7);
-  line(34, 86, 855, 86, 1.7);
-  for (const row of [4, 9, 18, 82]) line(34, row, 855, row, 1.2);
-  line(515, 18, 515, 82, 1.55);
+  const bottom = 86 + extra;
+  line(34, top, 34, bottom, 1.7);
+  line(855, top, 855, bottom, 1.7);
+  line(34, bottom, 855, bottom, 1.7);
+  for (const row of [4, 9, 82 + extra]) line(34, row, 855, row, 1.2);
 }
 
 function equipment(
@@ -78,23 +84,21 @@ function equipment(
   data: DailyReport,
   parts: string[],
   profile: string[],
+  extra: number,
 ) {
   const { grid, text, heading, cells } = form;
   function list(title: string, start: number, end: number, values: string[]) {
     heading(title, start, end, 9);
-    const count = Math.max(8, values.length);
-    grid([start, end], 10, 18, count);
+    grid([start, end], 10, 18 + extra);
     values.forEach((value, i) => {
-      text(value, start, end, 10 + (i * 8) / count, {
-        ...left,
-        height: 8 / count,
-      });
+      text(value, start, end, 10 + i, left);
     });
   }
   list("DRILLING ASSEMBLY", 34, 258, parts);
   list("WELL PROFILE", 258, 429, profile);
   heading("MUD VOLUME (bbl)", 429, 583, 9);
   grid([429, 583], 10, 18, 4);
+  if (extra) grid([429, 583], 18, 18 + extra);
   const { hole, string, annulus, belowBit, active, reserve, other, tcv } =
     data.volumes;
   const columns = [429, 480, 532, 583];
@@ -112,44 +116,32 @@ function pumpInformation(
   data: DailyReport,
   pumps: DailyReport["pumps"],
   offset: number,
+  extra: number,
 ) {
   const { grid, heading, text, cells } = form;
   heading("PUMP INFORMATION", 583, 855, 9);
   const count = Math.max(3, pumps.length);
-  const height = 6 / count;
-  grid([583, 612, 855], 10, 16, count);
+  const end = 10 + count * 2;
+  grid([583, 612, 855], 10, end, count);
   pumps.forEach((pump, i) => {
-    const row = 10 + i * height;
-    text(`# ${offset + i + 1}`, 583, 612, row, { bold: true, height });
+    const row = 10 + i * 2;
+    text(`# ${offset + i + 1}`, 583, 612, row, { bold: true, height: 2 });
     const spec =
       pump.liner == null
         ? `Stroke ${pump.stroke} in`
         : `${pump.liner} x ${pump.stroke} in - ${pump.efficiency}%`;
     const output = pump.delivered?.toFixed(3);
-    if (count === 3) {
-      text(pump.model, 614, 754, row, { ...bold, ...left });
-      text(spec, 614, 754, row + 1);
-      cells(["SPM", pump.spm], [754, 808, 855], row);
-      cells(["Gal/Strk", output], [754, 808, 855], row + 1);
-    } else {
-      cells(
-        [
-          pump.model,
-          spec,
-          `SPM  ${pump.spm ?? ""}`,
-          `Gal/Strk  ${output ?? ""}`,
-        ],
-        [612, 680, 763, 802, 855],
-        row,
-        { height },
-      );
-    }
+
+    text(pump.model, 614, 754, row, { ...bold, ...left });
+    text(spec, 614, 754, row + 1);
+    cells(["SPM", pump.spm], [754, 808, 855], row);
+    cells(["Gal/Strk", output], [754, 808, 855], row + 1);
   });
-  grid([583, 855], 16, 18);
+  grid([583, 855], end, 18 + extra);
   cells(
     ["Flowrate", number(data.flow), "GPM", "SPP (psi)", data.pressure],
     [583, 634, 692, 732, 792, 855],
-    16,
+    end,
   );
   cells(
     [
@@ -160,7 +152,7 @@ function pumpInformation(
       data.cycle == null ? "" : `${number(data.cycle, 1)} min`,
     ],
     [583, 622, 702, 758, 795, 855],
-    17,
+    end + 1,
   );
 }
 
@@ -245,19 +237,16 @@ function surface(form: Form, pits: DailyReport["pits"]) {
     [1, [293, 377, 414, 447, 515]],
   ] as const) {
     grid(columns, 53, 54);
-    grid(columns, 54, 61, count);
+    grid(columns, 54, 54 + count);
     cells(["Tanks / Status", "MW", "Vol.", "Mud Type"], columns, 53, bold);
-    const height = 7 / count;
+
     pits.slice(i * count, (i + 1) * count).forEach((pit, j) => {
-      const row = 54 + j * height;
-      text(pit.name, columns[0], columns[1] - 27, row, { ...left, height });
+      const row = 54 + j;
+      text(pit.name, columns[0], columns[1] - 27, row, left);
       text(pit.status && status[pit.status], columns[1] - 27, columns[1], row, {
-        height,
         size: 5.7,
       });
-      cells([pit.weight, pit.volume, pit.mud], columns.slice(1), row, {
-        height,
-      });
+      cells([pit.weight, pit.volume, pit.mud], columns.slice(1), row);
     });
   }
 }
@@ -288,48 +277,70 @@ export async function renderReport(data: DailyReport) {
       .join(" "),
   );
 
-  // Compress within each panel first. Continue on another DMR sheet before
-  // rows or sample columns get too small to read.
-  const limit = {
-    parts: 12,
-    profile: 12,
-    pumps: 6,
-    samples: 6,
-    pits: 20,
-    products: 18,
-  };
-  const pages = Math.ceil(
-    Math.max(
-      1,
-      parts.length / limit.parts,
-      profile.length / limit.profile,
-      data.pumps.length / limit.pumps,
-      data.samples.length / limit.samples,
-      data.pits.length / limit.pits,
-      data.products.length / limit.products,
-    ),
-  );
-  for (let page = 0; page < pages; page++) {
+  // The A4 margins accommodate 14 more full-height rows. Assembly and
+  // profile share the same vertical band with the two-line pump records.
+  const maxExtra = 14;
+  const equipmentLimit = 8 + maxExtra;
+  const pumpLimit = 3 + maxExtra / 2;
+  const sampleLimit = 6;
+  const productLimit = 20;
+  const sheets = [];
+  let pitIndex = 0;
+  do {
+    const index: number = sheets.length;
     function batch<T>(items: T[], size: number) {
-      return items.slice(page * size, (page + 1) * size);
+      return items.slice(index * size, (index + 1) * size);
     }
-    const form = pdf.addPage();
-    header(form, data, page, pages);
-    equipment(
-      form,
-      data,
-      batch(parts, limit.parts),
-      batch(profile, limit.profile),
+    const assembly = batch(parts, equipmentLimit);
+    const sections = batch(profile, equipmentLimit);
+    const pumps = batch(data.pumps, pumpLimit);
+    const equipmentExtra = Math.max(
+      0,
+      assembly.length - 8,
+      sections.length - 8,
+      2 * pumps.length - 6,
     );
-    pumpInformation(
-      form,
+    const pitCapacity = 2 * (7 + maxExtra - equipmentExtra);
+    const pits = data.pits.slice(pitIndex, pitIndex + pitCapacity);
+    pitIndex += pits.length;
+    const extra = equipmentExtra + Math.max(0, Math.ceil(pits.length / 2) - 7);
+    sheets.push({
+      assembly,
+      sections,
+      pumps,
+      pits,
+      extra,
+      equipmentExtra,
+      samples: batch(data.samples, sampleLimit),
+      products: batch(data.products, productLimit),
+    });
+  } while (
+    sheets.length * equipmentLimit < Math.max(parts.length, profile.length) ||
+    sheets.length * pumpLimit < data.pumps.length ||
+    sheets.length * sampleLimit < data.samples.length ||
+    sheets.length * productLimit < data.products.length ||
+    pitIndex < data.pits.length
+  );
+
+  sheets.forEach((sheet, index) => {
+    const { extra, equipmentExtra } = sheet;
+    const block = pdf.addPage(extra, equipmentExtra);
+    const top = block(0);
+    header(top, data, index, sheets.length, extra);
+    equipment(top, data, sheet.assembly, sheet.sections, equipmentExtra);
+    pumpInformation(top, data, sheet.pumps, index * pumpLimit, equipmentExtra);
+    const body = block(equipmentExtra);
+    body.line(34, 18, 855, 18, 1.2);
+    body.line(515, 18, 515, 82 + extra - equipmentExtra, 1.55);
+    mudProperties(body, sheet.samples);
+    surface(body, sheet.pits);
+    drawLowerSections(
+      body,
+      block(extra),
       data,
-      batch(data.pumps, limit.pumps),
-      page * limit.pumps,
+      sheet.products,
+      extra - equipmentExtra,
     );
-    mudProperties(form, batch(data.samples, limit.samples));
-    surface(form, batch(data.pits, limit.pits));
-    drawLowerSections(form, data, batch(data.products, limit.products));
-  }
+  });
   return pdf.save();
 }

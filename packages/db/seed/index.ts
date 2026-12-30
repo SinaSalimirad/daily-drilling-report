@@ -3,29 +3,42 @@ import { buildDocument } from "../../../apps/api/src/modules/snapshot/document";
 import { closeDb, db, type Transaction } from "../src/client";
 import { snapshotRepository } from "../src/repositories";
 import { snapshot, well } from "../src/schema";
-import { type DemoWell, fluids, geometry, pumps, wells } from "./wells";
+import {
+  chemicals,
+  type DemoWell,
+  fluids,
+  geometry,
+  pumps,
+  wells,
+} from "./wells";
 
 async function reports(tx: Transaction, w: DemoWell) {
-  if (w.speed === null) return;
+  const speed = w.speed;
   const source = await snapshotRepository.current(tx, w.id);
   if (!source) throw Error("Missing demo well.");
-  for (const daysAgo of [2, 1]) {
+  const history = speed === null ? [1] : [2, 1];
+  for (const daysAgo of history) {
     const date = new Date();
     date.setUTCDate(date.getUTCDate() - daysAgo);
     const document = buildDocument({
       ...source,
       pumpReadings: source.pumpReadings.map((r) => ({
         ...r,
-        spm: r.spm ? w.speed - daysAgo * 5 : r.spm,
+        spm: r.spm && speed !== null ? speed - daysAgo * 5 : r.spm,
       })),
       pitReadings: source.pitReadings.map((r) => ({
         ...r,
         volume: r.is_onloop && r.volume ? r.volume - daysAgo * 10 : r.volume,
       })),
+      // Each demo day uses the same quantity and carries its closing stock forward.
+      stock: source.stock.map(({ item, product }) => ({
+        product,
+        item: { ...item, initial: item.initial + daysAgo * item.used },
+      })),
     });
     await tx.insert(snapshot).values({
       well_id: w.id,
-      report_no: 3 - daysAgo,
+      report_no: history.length + 1 - daysAgo,
       date: date.toISOString().slice(0, 10),
       document,
     });
@@ -53,6 +66,7 @@ async function seed() {
       await geometry(tx, w);
       await pumps(tx, w);
       await fluids(tx, w);
+      if (w.id === wells[0].id) await chemicals(tx, w.id);
       await reports(tx, w);
     }
   });

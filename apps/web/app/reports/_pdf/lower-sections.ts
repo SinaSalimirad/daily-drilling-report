@@ -5,47 +5,50 @@ import { type Form, number, pair } from "./form";
 const bold = { bold: true };
 const left = { align: "left" } as const;
 
-function productsAndRemarks(form: Form, products: DailyReport["products"]) {
+function productsAndRemarks(
+  form: Form,
+  products: DailyReport["products"],
+  pitExtra: number,
+) {
   const { grid, cells, heading, text } = form;
-  heading("PRODUCTS USED Last 24 Hrs", 515, 855, 18);
+  const start = 18;
+  const end = start + 2 + Math.max(13, products.length);
+  heading("PRODUCTS USED Last 24 Hrs", 515, 855, start);
   const columns = [515, 642, 686, 746, 787, 855];
-  grid(columns, 19, 20);
+  grid(columns, start + 1, start + 2);
   cells(
     ["Product Name", "Package", "Used", "Final", "Cost (€)"],
     columns,
-    19,
+    start + 1,
     bold,
   );
-  const count = Math.max(13, products.length);
-  grid(columns, 20, 33, count);
-  const height = 13 / count;
+  grid(columns, start + 2, end);
   products.forEach((product, i) => {
-    const row = 20 + i * height;
-    text(product.name, 515, 642, row, { height, ...left });
+    const row = start + 2 + i;
+    text(product.name, 515, 642, row, left);
     cells(
       [`${product.size} ${product.unit}`, product.used, product.final],
       columns.slice(1),
       row,
-      { height },
     );
   });
 
-  heading("SOLIDS CONTROL EQUIPMENT Hrs Used", 515, 855, 33);
+  heading("SOLIDS CONTROL EQUIPMENT Hrs Used", 515, 855, end);
   const equipment = [515, 642, 723, 787, 806, 855];
-  grid(equipment, 34, 45);
+  grid(equipment, end + 1, end + 12);
   cells(
     ["Type", "Model or Size", "Usage", "hr", "Cum hr"],
     equipment,
-    34,
+    end + 1,
     bold,
   );
-  heading("DRILLING REMARKS", 515, 855, 45);
-  grid([515, 855], 46, 54, 1);
-  grid([515, 855], 54, 55);
-  heading("DRILLING FLUIDS REMARKS AND TREATMENT", 515, 855, 55);
-  grid([515, 855], 56, 64, 1);
-  grid([515, 643, 855], 64, 66, 1);
-  text("Formation & Lithology :", 515, 643, 64, bold);
+  heading("DRILLING REMARKS", 515, 855, end + 12);
+  grid([515, 855], end + 13, 54 + pitExtra, 1);
+  grid([515, 855], 54 + pitExtra, 55 + pitExtra);
+  heading("DRILLING FLUIDS REMARKS AND TREATMENT", 515, 855, 55 + pitExtra);
+  grid([515, 855], 56 + pitExtra, 64 + pitExtra, 1);
+  grid([515, 643, 855], 64 + pitExtra, 66 + pitExtra, 1);
+  text("Formation & Lithology :", 515, 643, 64 + pitExtra, bold);
 }
 
 function accounting(form: Form, data: DailyReport) {
@@ -219,11 +222,13 @@ function hydraulics(form: Form, data: DailyReport) {
 }
 
 export function drawLowerSections(
+  body: Form,
   form: Form,
   data: DailyReport,
   products: DailyReport["products"],
+  pitExtra: number,
 ) {
-  productsAndRemarks(form, products);
+  productsAndRemarks(body, products, pitExtra);
   accounting(form, data);
   hydraulics(form, data);
   const contacts = [34, 171, 226, 257, 377, 497];
