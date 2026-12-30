@@ -1,0 +1,15 @@
+# Explicitly load this file for filesystem scans only.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+scan:
+  scanners:
+    - vuln
+    - misconfig
+  skip-dirs:
+    - "**/node_modules"
+    - "**/.next"
+    - "**/dist"
+    - "**/coverage"
+    - "**/.git"

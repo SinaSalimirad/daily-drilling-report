@@ -52,7 +52,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash .github/scripts/install-scanner.sh trivy
-      - run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --no-progress --exit-code 1 .
+      - run: trivy fs --config .github/trivy-fs.yml --no-progress .
 
   codeql:
     runs-on: ubuntu-24.04

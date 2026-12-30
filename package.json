@@ -12,6 +12,7 @@
     "dev:api": "bun run --filter @daily-drilling-report/api dev",
     "build": "bun run --filter '@daily-drilling-report/*' build",
     "test": "bun test apps/api/tests packages/calc/tests",
+    "scan:fs": "trivy fs --config .github/trivy-fs.yml --no-progress .",
     "typecheck": "bun run --filter '@daily-drilling-report/*' typecheck",
     "lint": "biome lint .",
     "format": "biome format --write .",
@@ -24,8 +25,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "typescript": "^7",
-    "@types/node": "^26",
+    "typescript": "^7.1.2",
+    "@types/node": "^26.6.12",
     "@types/bun": "^1.5.0"
   },
   "trustedDependencies": [
