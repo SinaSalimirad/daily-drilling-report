@@ -1,14 +1,11 @@
 import type { WellboreRecord } from "@daily-drilling-report/validations";
 import Link from "next/link";
-import { useId, useState } from "react";
-import { WellSchematic } from "@/app/wellbore/_components/geometry";
+import { useState } from "react";
 import { sectionColors } from "@/app/wellbore/_lib/geometry";
 import { label } from "@/app/wellbore/_lib/grid";
-import { toRow } from "@/app/wellbore/_lib/model";
-import { card, heading, identify } from "@/components/equipment/geometry";
-import { toolColors } from "@/components/equipment/tool-body";
-import { Switch } from "@/components/ui/switch";
-import { fmt, type Result, toolName } from "@/lib/equipment";
+import { card, heading } from "@/components/equipment/geometry";
+import { ToolSchematic } from "@/components/equipment/tool-schematic";
+import { fmt, type Result } from "@/lib/equipment";
 import type { Tool } from "@/types/equipment.type";
 
 type Assembly = Result["assembly"];
@@ -41,70 +38,23 @@ export function AssemblySchematic({
   sections?: WellboreRecord[];
   failed: boolean;
 }) {
-  const hatch = useId();
   const [wellbore, setWellbore] = useState(false);
-  const switchId = useId();
   const selected = (p: Position) => p.id === active || p.assemblyId === active;
-  const groups = new Map(
-    tools.filter((t) => t.parts.length > 1).map((t) => [t.id, t]),
-  );
-  const overlay = parts.flatMap((p) => {
-    if (!p.odIn || p.topFt === null || p.bottomFt === null) return [];
-    const name = identify(tools, p.id);
-    return [
-      {
-        id: p.id,
-        top: p.topFt,
-        bottom: p.bottomFt,
-        od: p.odIn,
-        kind: p.tool,
-        groupId: groups.has(p.assemblyId) ? p.assemblyId : p.id,
-        label: groups.has(p.assemblyId) ? toolName(p.tool) : name,
-        color: toolColors[p.tool],
-        name: `${name} · ${fmt(p.topFt)}–${fmt(p.bottomFt)} ft · OD ${fmt(p.odIn)} in · ID ${fmt(p.idIn)} in`,
-        selected: selected(p),
-      },
-    ];
-  });
-  const warning = parts.some((p) => p.lengthFt === null)
-    ? "Complete missing lengths to position subsequent tools."
-    : parts.some((p) => !p.odIn)
-      ? "Enter OD to draw each tool."
-      : null;
   const layers = (sections ?? []).map((section) => ({
     section,
     match: parts.some((p) => selected(p) && overlaps(p, section)),
   }));
   return (
     <aside className="grid min-w-0 items-start gap-4">
-      <WellSchematic
-        rows={sections?.map(toRow) ?? []}
-        showWellbore={wellbore}
-        hatch={hatch}
-        parts={overlay}
-        choosePart={choose}
-        controls={
-          <label
-            htmlFor={switchId}
-            className="flex cursor-pointer items-center gap-2 text-xs font-medium"
-          >
-            <Switch
-              id={switchId}
-              className="cursor-pointer"
-              aria-label="Wellbore view"
-              checked={wellbore}
-              onCheckedChange={setWellbore}
-            />
-            Wellbore view
-          </label>
-        }
-      >
-        {warning && (
-          <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-            {warning}
-          </p>
-        )}
-      </WellSchematic>
+      <ToolSchematic
+        parts={parts}
+        tools={tools}
+        active={active}
+        choose={choose}
+        sections={sections}
+        wellbore={wellbore}
+        onWellboreChange={setWellbore}
+      />
       {wellbore && (
         <section className={card}>
           <header className={heading}>

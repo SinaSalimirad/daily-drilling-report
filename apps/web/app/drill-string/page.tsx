@@ -1,22 +1,19 @@
 "use client";
+import { ArrowUpRight, CircleCheck, Info } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { numeric } from "@/app/wellbore/_lib/model";
-import {
-  card,
-  heading,
-  layout,
-  Metrics,
-  Schematic,
-} from "@/components/equipment/geometry";
+import { card, layout, Metrics } from "@/components/equipment/geometry";
+import { ToolSchematic } from "@/components/equipment/tool-schematic";
 import { Workspace } from "@/components/equipment/workspace";
+import { EditToolbar } from "@/components/grid-toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEquipment } from "@/hooks/use-equipment";
 import { fmt, operatingErrors, preview } from "@/lib/equipment";
+import { cn } from "@/lib/utils";
 import type { Scope } from "@/types/equipment.type";
 import { useSections } from "../wellbore/_hooks/use-sections";
-import { EditFooter } from "./_components/edit-footer";
 import { Intervals } from "./_components/intervals";
 
 const inputs = [
@@ -35,7 +32,9 @@ function Editor(scope: Scope) {
   const { wellId } = scope;
   const { value, commit, endEdit, equipment, actions, importLegacy } =
     useEquipment(scope, "operating");
-  const [active, choose] = useState("");
+  const [active, setActive] = useState("");
+  const [bhaOnly, setBhaOnly] = useState(false);
+  const [wellbore, setWellbore] = useState(true);
   const sections = useSections(wellId);
   const tools = equipment.assembly;
   const errors = operatingErrors(value);
@@ -47,7 +46,16 @@ function Editor(scope: Scope) {
   );
   const { inserted, uniformInsertedFt: pipe, uniformFullFt } = assembly;
   const parts = inserted?.parts ?? [];
+  const bha = parts.filter((p) => p.assemblyId);
+  const pipeId = parts.find((p) => !p.assemblyId)?.id;
+  const canFocus = bha.length > 0 && !!pipeId;
+  const focus = canFocus && bhaOnly;
+  function choose(id: string) {
+    if (id === pipeId) setBhaOnly(false);
+    setActive(id);
+  }
   const length = inserted?.lengthFt;
+  const assemblyLength = length != null && pipe !== null ? length - pipe : null;
   const bit = numeric(value.bit),
     td = numeric(value.total);
   const below =
@@ -89,119 +97,116 @@ function Editor(scope: Scope) {
       />
       <div className={layout}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
-          <article className={card} inert={actions.busy}>
-            <header className={heading}>
-              <h2 className="font-semibold">Operating inputs</h2>
-              {importLegacy && (
-                <Button variant="outline" size="sm" onClick={importLegacy}>
-                  Load browser draft for selected date
-                </Button>
-              )}
-            </header>
-            <div className="grid gap-4 border-t p-4 sm:grid-cols-3">
+          <article className={cn(card, "@container")} inert={actions.busy}>
+            <EditToolbar
+              title="Operating inputs"
+              {...actions}
+              invalid={invalid}
+            />
+            {importLegacy && (
+              <Button
+                className="mx-4 mb-3"
+                variant="outline"
+                size="sm"
+                onClick={importLegacy}
+              >
+                Load browser draft for selected date
+              </Button>
+            )}
+            <div className="grid gap-4 border-t p-4 @min-[340px]:grid-cols-2 @min-[520px]:grid-cols-3">
               {inputs.map(([key, name, unit]) => (
-                <label
-                  htmlFor={key}
-                  key={key}
-                  className="space-y-2 text-xs font-medium"
-                >
-                  <span>{name}</span>
+                <div key={key} className="min-w-0 space-y-1.5">
+                  <label htmlFor={key} className="block text-xs font-medium">
+                    {name}
+                  </label>
                   <div className="relative">
                     <Input
                       id={key}
-                      aria-label={name}
                       inputMode="decimal"
                       placeholder="—"
-                      className="h-10 pr-10 tabular-nums"
+                      className="h-9 pr-11 tabular-nums focus-visible:border-emerald-700 focus-visible:ring-emerald-700/15"
                       value={value[key]}
                       aria-invalid={!!errors[key]}
+                      aria-describedby={
+                        errors[key] ? `${key}-error` : undefined
+                      }
                       onBlur={endEdit}
                       onChange={(e) =>
                         commit({ ...value, [key]: e.target.value }, key)
                       }
                     />
-                    <span className="absolute inset-y-0 right-3 flex items-center font-normal text-muted-foreground">
+                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
                       {unit}
                     </span>
                   </div>
                   {errors[key] && (
-                    <span role="alert" className="text-destructive">
+                    <p
+                      id={`${key}-error`}
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
                       {errors[key]}
-                    </span>
+                    </p>
                   )}
-                </label>
+                </div>
               ))}
             </div>
             <div className="space-y-3 border-t bg-zinc-50 p-4 text-xs tabular-nums">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">Submerged string</h3>
-                <span>{fmt(length)} ft</span>
+                <span>
+                  <b>{fmt(length)}</b> ft
+                </span>
               </div>
-              {!!length && (
-                <div className="h-2 overflow-hidden rounded-full bg-sky-500">
-                  <div
-                    className="h-full bg-emerald-700"
-                    style={{ width: `${((pipe ?? 0) / length) * 100}%` }}
-                  />
-                </div>
-              )}
-              <div className="flex flex-wrap gap-4">
-                <span className="text-emerald-900">
-                  Drill pipe · {fmt(pipe)} ft
+              <div className="h-2 overflow-hidden rounded-full bg-zinc-200">
+                {!!length && (
+                  <div className="flex h-full bg-sky-600">
+                    <div
+                      className="bg-emerald-700"
+                      style={{ width: `${((pipe ?? 0) / length) * 100}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-emerald-700" />
+                  Drill pipe <b>{fmt(pipe)} ft</b>
                 </span>
-                <span className="text-sky-800">
-                  Assembly ·{" "}
-                  {fmt(length != null && pipe !== null ? length - pipe : null)}{" "}
-                  ft
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-sky-600" />
+                  Assembly <b>{fmt(assemblyLength)} ft</b>
                 </span>
-                <span>Below bit · {fmt(below)} ft</span>
+                <span className="ml-auto">
+                  Below bit <b>{fmt(below)} ft</b>
+                </span>
               </div>
               {!!numeric(value.start) && (
-                <p>
+                <p className="text-muted-foreground">
                   Full pipe length starts at surface. Volumes start at return
                   MD.
                 </p>
               )}
             </div>
-            <EditFooter actions={actions} invalid={invalid} />
-          </article>
-          <Intervals
-            parts={parts}
-            tools={tools}
-            active={active}
-            choose={choose}
-          />
-        </div>
-        <div className="grid min-w-0 gap-5">
-          <Schematic
-            string
-            parts={parts}
-            tools={tools}
-            active={active}
-            choose={choose}
-          />
-          <article className={card}>
-            <header className={heading}>
-              <h2 className="font-semibold">Geometry checks</h2>
-              <Link
-                className="text-xs text-emerald-800 hover:underline"
-                href="/wellbore"
-              >
-                Wellbore ↗
-              </Link>
-            </header>
-            <div
-              className="space-y-2 border-t p-4 text-sm text-muted-foreground"
+            <section
+              className="space-y-2 border-t px-4 py-3 text-xs"
               aria-live="polite"
             >
-              <p>
-                Annular volume ·{" "}
-                <strong className="text-foreground">
-                  {fmt(annularBbl)} bbl
-                </strong>
-              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h3 className="font-semibold">Geometry checks</h3>
+                <span className="tabular-nums">
+                  Annular volume <strong>{fmt(annularBbl)} bbl</strong>
+                </span>
+                <Link
+                  className="ml-auto flex items-center gap-1 font-medium text-emerald-800 hover:underline"
+                  href="/wellbore"
+                >
+                  Wellbore <ArrowUpRight className="size-3.5" />
+                </Link>
+              </div>
               {sections.isError ? (
                 <Button
+                  size="sm"
                   variant="outline"
                   onClick={() => void sections.refetch()}
                 >
@@ -211,7 +216,8 @@ function Editor(scope: Scope) {
                 <p>Loading sections…</p>
               ) : (
                 !notes.length && (
-                  <p className="text-emerald-800">
+                  <p className="flex items-center gap-1.5 text-emerald-800">
+                    <CircleCheck className="size-3.5" />
                     {length
                       ? "No geometry issues detected."
                       : "No submerged length."}
@@ -219,11 +225,50 @@ function Editor(scope: Scope) {
                 )
               )}
               {notes.map((note) => (
-                <p key={note}>{note}</p>
+                <p
+                  key={note}
+                  className="flex items-start gap-1.5 text-amber-800"
+                >
+                  <Info className="mt-px size-3.5 shrink-0" />
+                  {note}
+                </p>
               ))}
-            </div>
+            </section>
           </article>
+          <Intervals
+            parts={parts}
+            tools={tools}
+            active={active}
+            choose={choose}
+          />
         </div>
+        <aside className="min-w-0">
+          <ToolSchematic
+            view={focus ? "bha" : "string"}
+            controls={
+              canFocus && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  aria-pressed={focus}
+                  onClick={() => {
+                    if (!focus && active === pipeId) setActive("");
+                    setBhaOnly(!focus);
+                  }}
+                >
+                  {focus ? "Full string" : "BHA only"}
+                </Button>
+              )
+            }
+            sections={sections.data}
+            wellbore={wellbore}
+            onWellboreChange={setWellbore}
+            parts={focus ? bha : parts}
+            tools={tools}
+            active={active}
+            choose={choose}
+          />
+        </aside>
       </div>
     </>
   );

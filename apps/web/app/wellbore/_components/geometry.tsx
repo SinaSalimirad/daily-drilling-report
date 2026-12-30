@@ -73,6 +73,7 @@ export function WellSchematic({
   active,
   choose,
   parts = [],
+  view = "well",
   showWellbore = true,
   controls,
   choosePart,
@@ -83,11 +84,16 @@ export function WellSchematic({
   active?: string;
   choose?: GeometryProps["choose"];
   parts?: OverlayPart[];
+  view?: "well" | "assembly" | "string" | "bha";
   showWellbore?: boolean;
   controls?: React.ReactNode;
   choosePart?: (id: string) => void;
   children?: React.ReactNode;
 }) {
+  const stringView = view === "string" || view === "bha";
+  const focus = view === "bha" && parts.length > 0;
+  const start = focus ? parts[0].top : 0;
+  const end = focus ? parts[parts.length - 1].bottom : Infinity;
   const intervals = rows.flatMap((row) => {
     const top = measurement(row.top_md);
     const bottom = measurement(row.bottom_md);
@@ -96,7 +102,12 @@ export function WellSchematic({
     const id = measurement(row.inner_diameter);
     const diameter = od || id;
     const thickness = od && id && od > id ? (od - id) / 2 : null;
-    return top !== null && bottom !== null && bottom > top && diameter
+    return top !== null &&
+      bottom !== null &&
+      bottom > top &&
+      bottom > start &&
+      top < end &&
+      diameter
       ? [{ row, top, bottom, diameter, thickness }]
       : [];
   });
@@ -105,11 +116,13 @@ export function WellSchematic({
   const types = [
     ...new Set(visibleIntervals.map(({ row }) => row.section_type)),
   ];
-  const total = Math.max(
-    1,
-    ...intervals.map((i) => i.bottom),
-    ...parts.map((p) => p.bottom),
-  );
+  const total = focus
+    ? end
+    : Math.max(
+        1,
+        ...intervals.map((i) => i.bottom),
+        ...parts.map((p) => p.bottom),
+      );
   const width = Math.max(
     1,
     ...intervals.map((i) => i.diameter),
@@ -124,7 +137,7 @@ export function WellSchematic({
   const height = span + extra * parts.length;
   const depthY = (depth: number) =>
     36 +
-    span * (depth / total) +
+    span * ((depth - start) / (total - start)) +
     (extra
       ? extra *
         parts.reduce(
@@ -137,7 +150,7 @@ export function WellSchematic({
   // Adjacent parts share a depth. Keep component joints even when the tool label is grouped.
   const joints = new Set(parts.flatMap((part) => [part.top, part.bottom]));
   const ticks = assembly
-    ? [...new Set([0, ...joints, total])].sort((a, b) => a - b)
+    ? [...new Set([start, ...joints, total])].sort((a, b) => a - b)
     : Array.from({ length: 9 }, (_, i) => (total * i) / 8);
   const selectedEnds = new Set(
     parts
@@ -186,7 +199,11 @@ export function WellSchematic({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold">
           <Layers className="size-4 text-emerald-800" />
-          {choosePart ? "Assembly detail" : "Well schematic"}
+          {stringView
+            ? "String schematic"
+            : view === "assembly"
+              ? "Assembly detail"
+              : "Well schematic"}
         </h2>
         {controls}
       </header>
@@ -196,11 +213,13 @@ export function WellSchematic({
             <svg
               viewBox={`0 0 360 ${height + 60}`}
               aria-label={
-                assembly
-                  ? visibleIntervals.length
-                    ? "Assembly tools and wellbore sections"
-                    : "Assembly tools"
-                  : "Section depths, diameters and wall thicknesses"
+                stringView && assembly
+                  ? "Submerged drill string"
+                  : assembly
+                    ? visibleIntervals.length
+                      ? "Assembly tools and wellbore sections"
+                      : "Assembly tools"
+                    : "Section depths, diameters and wall thicknesses"
               }
               className={
                 assembly
@@ -231,7 +250,7 @@ export function WellSchematic({
                 </text>
                 {assembly ? (
                   <text x="215" y="19">
-                    Assembly tools
+                    {stringView ? "String intervals" : "Assembly tools"}
                   </text>
                 ) : (
                   <>
@@ -259,14 +278,14 @@ export function WellSchematic({
                       stroke={
                         selected
                           ? "#059669"
-                          : depth === 0
+                          : depth === start
                             ? "#94a3b8"
                             : assembly
                               ? "#cbd5e1"
                               : "#e2e8f0"
                       }
                       strokeDasharray={
-                        assembly && depth !== 0 ? "3 2" : undefined
+                        assembly && depth !== start ? "3 2" : undefined
                       }
                     />
                     <path
@@ -303,13 +322,13 @@ export function WellSchematic({
                   const scaledWall = (thickness ?? 0) * 2 * scale;
                   const wall = open ? 0 : Math.max(8, scaledWall + 2);
                   const radius = diameter * scale + (wall - scaledWall);
-                  const shoe = open ? 0 : 6;
+                  const shoe = open || bottom > end ? 0 : 6;
                   const wallLabel =
                     thickness === null ? "—" : Number(thickness.toFixed(5));
-                  const y = depthY(top);
-                  const height = depthY(bottom) - y;
-                  const end = y + height;
-                  const tick = labelY.get(row.id) ?? end;
+                  const y = depthY(Math.max(start, top));
+                  const height = depthY(Math.min(end, bottom)) - y;
+                  const bottomY = y + height;
+                  const tick = labelY.get(row.id) ?? bottomY;
                   const selected = row.id === active;
                   const name = `${label(row.section_type)} · ${diameter} in${thickness === null ? "" : ` · Wall ${wallLabel} in`} · ${top}–${bottom} ft`;
                   return (
@@ -369,7 +388,7 @@ export function WellSchematic({
                           fill="currentColor"
                         >
                           <path
-                            d={`M${center + radius + shoe} ${end - tick}H238L246 0`}
+                            d={`M${center + radius + shoe} ${bottomY - tick}H238L246 0`}
                             fill="none"
                             stroke="currentColor"
                             strokeDasharray="2 3"
@@ -526,9 +545,11 @@ export function WellSchematic({
         </>
       ) : (
         <p className="mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">
-          {choosePart
-            ? "Add a tool with length and OD to preview the assembly."
-            : "Enter top and bottom depths and a diameter to preview the well."}
+          {stringView
+            ? "Enter bit depth and tool diameters to see the submerged string."
+            : view === "assembly"
+              ? "Add a tool with length and OD to preview the assembly."
+              : "Enter top and bottom depths and a diameter to preview the well."}
         </p>
       )}
       {children}

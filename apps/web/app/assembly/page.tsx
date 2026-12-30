@@ -5,7 +5,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useSections } from "@/app/wellbore/_hooks/use-sections";
 import { pasteRows } from "@/app/wellbore/_lib/grid";
-import { Metrics } from "@/components/equipment/geometry";
+import { layout, Metrics } from "@/components/equipment/geometry";
 import { toolColors } from "@/components/equipment/tool-body";
 import { Workspace } from "@/components/equipment/workspace";
 import { GridSelect } from "@/components/grid-select";
@@ -463,7 +463,7 @@ function Editor(scope: Scope) {
         data={tools.length && !errors.length ? result.configured : null}
         length="Assembly length"
       />
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+      <div className={layout}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <article
             className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs @container"

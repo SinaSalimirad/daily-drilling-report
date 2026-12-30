@@ -2,10 +2,8 @@ import { Copy, Redo2, Save, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
-type GridToolbarProps = {
+type EditToolbarProps = {
   title: string;
-  item: string;
-  count: number;
   dirty: boolean;
   busy?: boolean;
   invalid?: boolean;
@@ -13,15 +11,50 @@ type GridToolbarProps = {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
-  remove: () => void;
-  duplicate: () => void;
   discard: () => void;
   save: () => void;
 };
 export function GridToolbar({
-  title,
   item,
   count,
+  remove,
+  duplicate,
+  ...actions
+}: EditToolbarProps & {
+  item: string;
+  count: number;
+  remove: () => void;
+  duplicate: () => void;
+}) {
+  return (
+    <EditToolbar {...actions}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Delete selected ${item}s`}
+        title={`Delete selected ${item}s`}
+        disabled={!count}
+        onClick={remove}
+      >
+        <Trash2 />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Duplicate selected ${item}`}
+        title={`Duplicate selected ${item}`}
+        disabled={count !== 1}
+        onClick={duplicate}
+      >
+        <Copy />
+      </Button>
+    </EditToolbar>
+  );
+}
+
+export function EditToolbar({
+  title,
+  children,
   dirty,
   busy,
   invalid,
@@ -29,11 +62,9 @@ export function GridToolbar({
   canRedo,
   undo,
   redo,
-  remove,
-  duplicate,
   discard,
   save,
-}: GridToolbarProps) {
+}: EditToolbarProps & { children?: React.ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 p-4">
       <div className="flex items-center gap-3">
@@ -45,10 +76,9 @@ export function GridToolbar({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1">
+        {children}
         {(
           [
-            [`Delete selected ${item}s`, Trash2, !count, remove],
-            [`Duplicate selected ${item}`, Copy, count !== 1, duplicate],
             ["Undo", Undo2, !canUndo, undo],
             ["Redo", Redo2, !canRedo, redo],
           ] as const
