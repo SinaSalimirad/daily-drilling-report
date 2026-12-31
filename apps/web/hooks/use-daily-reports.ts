@@ -69,7 +69,10 @@ export function useDailyReports(enabled = true) {
     },
     onError: (e) => toast.add({ type: "error", title: e.message }),
     onSettled: (_, __, id: string) =>
-      client.invalidateQueries({ queryKey: ["reports", id] }),
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["reports", id] }),
+        client.invalidateQueries({ queryKey: ["inventory", id] }),
+      ]),
   });
 
   function select(next: (typeof reports)[number] | null) {

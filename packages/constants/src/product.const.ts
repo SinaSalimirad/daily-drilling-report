@@ -12,5 +12,6 @@ export const PRODUCT_UNITS = [
   "sxs",
   "bb",
   "equipment",
+  "m2",
 ] as const;
 export const PRODUCT_ORIGINS = ["origin", "foreign"] as const;

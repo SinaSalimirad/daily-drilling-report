@@ -99,6 +99,13 @@
       "when": 1798482066767,
       "tag": "0013_friendly_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798658400482,
+      "tag": "0014_inventory_dimensions",
+      "breakpoints": true
     }
   ]
 }

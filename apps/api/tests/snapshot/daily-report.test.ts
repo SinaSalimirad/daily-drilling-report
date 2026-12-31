@@ -1,5 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
-import { snapshotRepository } from "@daily-drilling-report/db";
+import {
+  inventoryRepository,
+  snapshotRepository,
+} from "@daily-drilling-report/db";
 import { snapshotRoutes } from "../../src/modules/snapshot";
 import { createSnapshot } from "../fixtures/snapshot";
 
@@ -16,6 +19,7 @@ test("DMR uses the saved snapshot and distinguishes missing measurements from ze
     created_at: new Date(),
     updated_at: new Date(),
   };
+  const history = spyOn(inventoryRepository, "history").mockResolvedValue([]);
   const find = spyOn(snapshotRepository, "find").mockResolvedValue(row);
   const read = () =>
     snapshotRoutes.handle(
@@ -49,6 +53,7 @@ test("DMR uses the saved snapshot and distinguishes missing measurements from ze
     find.mockResolvedValue(undefined);
     expect((await read()).status).toBe(404);
   } finally {
+    history.mockRestore();
     find.mockRestore();
   }
 });

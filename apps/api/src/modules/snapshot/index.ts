@@ -1,4 +1,7 @@
-import { snapshotRepository } from "@daily-drilling-report/db";
+import {
+  inventoryRepository,
+  snapshotRepository,
+} from "@daily-drilling-report/db";
 import {
   assemblyGridSchema,
   createSnapshotSchema,
@@ -52,7 +55,12 @@ export const snapshotRoutes = new Elysia({ prefix: "/snapshots" })
       const row = await snapshotRepository.find(params.id, query.well_id);
       if (!row?.document) return missing();
       set.headers["cache-control"] = "no-store";
-      return buildDailyReport(row, readSnapshot(row.document, query.well_id));
+      const doc = readSnapshot(row.document, query.well_id);
+      const history = await inventoryRepository.history(
+        query.well_id,
+        row.date,
+      );
+      return buildDailyReport(row, doc, history);
     },
     { params: snapshotParamsSchema, query: snapshotQuerySchema },
   )

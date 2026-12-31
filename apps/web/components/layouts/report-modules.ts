@@ -7,8 +7,10 @@ import {
   GaugeCircle,
   Layers,
   ListChecks,
+  Package,
   Ruler,
   Settings2,
+  Warehouse,
   Waypoints,
 } from "lucide-react";
 
@@ -120,6 +122,38 @@ export const moduleGroups = [
           "Mud weight",
           "Status",
           "On loop",
+        ],
+      },
+    ],
+  },
+  {
+    name: "Inventory",
+    modules: [
+      {
+        slug: "inventory",
+        name: "Inventory",
+        icon: Warehouse,
+        description: "Stock, daily movements and costs for the selected well",
+        fields: [
+          "Initial stock",
+          "Received",
+          "Used",
+          "Returned",
+          "Final stock",
+          "Daily cost",
+        ],
+      },
+      {
+        slug: "products",
+        name: "Product list",
+        icon: Package,
+        description: "Global catalog of materials, packages and equipment",
+        fields: [
+          "Product name",
+          "Package",
+          "Specific gravity",
+          "Origin",
+          "Price",
         ],
       },
     ],

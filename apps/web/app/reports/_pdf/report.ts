@@ -2,6 +2,7 @@ import { label } from "@/app/wellbore/_lib/grid";
 import type { DailyReport } from "@/hooks/use-export-report";
 import { toolName } from "@/lib/equipment";
 import { type Cell, createForm, type Form, number, pair } from "./form";
+import { drawInventory } from "./inventory";
 import { drawLowerSections } from "./lower-sections";
 
 const bold = { bold: true };
@@ -322,11 +323,13 @@ export async function renderReport(data: DailyReport) {
     pitIndex < data.pits.length
   );
 
+  const perPage = 34;
+  const pages = sheets.length + Math.ceil(data.inventory.length / perPage);
   sheets.forEach((sheet, index) => {
     const { extra, equipmentExtra } = sheet;
     const block = pdf.addPage(extra, equipmentExtra);
     const top = block(0);
-    header(top, data, index, sheets.length, extra);
+    header(top, data, index, pages, extra);
     equipment(top, data, sheet.assembly, sheet.sections, equipmentExtra);
     pumpInformation(top, data, sheet.pumps, index * pumpLimit, equipmentExtra);
     const body = block(equipmentExtra);
@@ -342,5 +345,10 @@ export async function renderReport(data: DailyReport) {
       extra - equipmentExtra,
     );
   });
+  for (let start = 0; start < data.inventory.length; start += perPage) {
+    const form = pdf.addPage(0, 0)(0);
+    header(form, data, sheets.length + start / perPage, pages, 0);
+    drawInventory(form, data, start, perPage);
+  }
   return pdf.save();
 }

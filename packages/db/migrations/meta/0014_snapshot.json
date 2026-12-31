@@ -1,0 +1,2651 @@
+{
+  "id": "ea58de8a-bd1a-4631-835f-ff1dd98954be",
+  "prevId": "6638df3c-4c0b-406d-806d-c568eecb182c",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.assembly": {
+      "name": "assembly",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "grid_id": {
+          "name": "grid_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tool": {
+          "name": "tool",
+          "type": "tool",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "assembly_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'simple'"
+        },
+        "length": {
+          "name": "length",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inner_diameter": {
+          "name": "inner_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outer_diameter": {
+          "name": "outer_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "assembly_grid_id_assembly_grid_id_fk": {
+          "name": "assembly_grid_id_assembly_grid_id_fk",
+          "tableFrom": "assembly",
+          "tableTo": "assembly_grid",
+          "columnsFrom": [
+            "grid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "assembly_id_mode_unique": {
+          "name": "assembly_id_mode_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "mode"
+          ]
+        },
+        "assembly_grid_id_sort_order_unique": {
+          "name": "assembly_grid_id_sort_order_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "grid_id",
+            "sort_order"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "assembly_sort_order_positive": {
+          "name": "assembly_sort_order_positive",
+          "value": "\"assembly\".\"sort_order\" > 0"
+        },
+        "assembly_dimensions_by_mode": {
+          "name": "assembly_dimensions_by_mode",
+          "value": "\n    (\"assembly\".\"mode\" = 'simple' AND \"assembly\".\"length\" IS NOT NULL AND \"assembly\".\"length\" > 0)\n    OR (\"assembly\".\"mode\" = 'detailed' AND \"assembly\".\"length\" IS NULL\n      AND \"assembly\".\"inner_diameter\" IS NULL AND \"assembly\".\"outer_diameter\" IS NULL)\n  "
+        },
+        "assembly_diameters": {
+          "name": "assembly_diameters",
+          "value": "\"assembly\".\"inner_diameter\" >= 0 AND \"assembly\".\"outer_diameter\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.assembly_grid": {
+      "name": "assembly_grid",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "operating": {
+          "name": "operating",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "assembly_grid_current_unique": {
+          "name": "assembly_grid_current_unique",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"assembly_grid\".\"date\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "assembly_grid_well_id_well_id_fk": {
+          "name": "assembly_grid_well_id_well_id_fk",
+          "tableFrom": "assembly_grid",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "assembly_grid_well_id_date_unique": {
+          "name": "assembly_grid_well_id_date_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "well_id",
+            "date"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.assembly_section": {
+      "name": "assembly_section",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "assembly_id": {
+          "name": "assembly_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assembly_mode": {
+          "name": "assembly_mode",
+          "type": "assembly_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'detailed'"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "length": {
+          "name": "length",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inner_diameter": {
+          "name": "inner_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outer_diameter": {
+          "name": "outer_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "assembly_section_assembly_id_assembly_mode_assembly_id_mode_fk": {
+          "name": "assembly_section_assembly_id_assembly_mode_assembly_id_mode_fk",
+          "tableFrom": "assembly_section",
+          "tableTo": "assembly",
+          "columnsFrom": [
+            "assembly_id",
+            "assembly_mode"
+          ],
+          "columnsTo": [
+            "id",
+            "mode"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "assembly_section_assembly_id_sort_order_unique": {
+          "name": "assembly_section_assembly_id_sort_order_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "assembly_id",
+            "sort_order"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "assembly_section_sort_order_positive": {
+          "name": "assembly_section_sort_order_positive",
+          "value": "\"assembly_section\".\"sort_order\" > 0"
+        },
+        "section_detailed_only": {
+          "name": "section_detailed_only",
+          "value": "\"assembly_section\".\"assembly_mode\" = 'detailed'"
+        },
+        "section_dimensions": {
+          "name": "section_dimensions",
+          "value": "\"assembly_section\".\"length\" > 0 AND \"assembly_section\".\"inner_diameter\" >= 0 AND \"assembly_section\".\"outer_diameter\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.bit": {
+      "name": "bit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "grid_id": {
+          "name": "grid_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bit_type": {
+          "name": "bit_type",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diameter_in": {
+          "name": "diameter_in",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "discharge_coefficient": {
+          "name": "discharge_coefficient",
+          "type": "numeric(8, 6)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0.95
+        },
+        "known_tfa_in2": {
+          "name": "known_tfa_in2",
+          "type": "numeric(14, 8)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bit_grid_id_assembly_grid_id_fk": {
+          "name": "bit_grid_id_assembly_grid_id_fk",
+          "tableFrom": "bit",
+          "tableTo": "assembly_grid",
+          "columnsFrom": [
+            "grid_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bit_grid_id_unique": {
+          "name": "bit_grid_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "grid_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "bit_type_valid": {
+          "name": "bit_type_valid",
+          "value": "\"bit\".\"bit_type\" <> '' AND \"bit\".\"bit_type\" !~ '^[[:space:]]|[[:space:]]$'"
+        },
+        "bit_diameter_in_positive": {
+          "name": "bit_diameter_in_positive",
+          "value": "\"bit\".\"diameter_in\" > 0 AND \"bit\".\"diameter_in\" <> 'NaN'::numeric"
+        },
+        "bit_discharge_coefficient_positive": {
+          "name": "bit_discharge_coefficient_positive",
+          "value": "\"bit\".\"discharge_coefficient\" > 0 AND \"bit\".\"discharge_coefficient\" <> 'NaN'::numeric"
+        },
+        "bit_known_tfa_in2_positive": {
+          "name": "bit_known_tfa_in2_positive",
+          "value": "\"bit\".\"known_tfa_in2\" > 0 AND \"bit\".\"known_tfa_in2\" <> 'NaN'::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.hydraulics": {
+      "name": "hydraulics",
+      "schema": "",
+      "columns": {
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "rop_ft_hr": {
+          "name": "rop_ft_hr",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motor_loss_psi": {
+          "name": "motor_loss_psi",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "downhole_tools_loss_psi": {
+          "name": "downhole_tools_loss_psi",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surface_equipment_loss_psi": {
+          "name": "surface_equipment_loss_psi",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cutting_diameter_in": {
+          "name": "cutting_diameter_in",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cutting_thickness_in": {
+          "name": "cutting_thickness_in",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cutting_specific_gravity": {
+          "name": "cutting_specific_gravity",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "hydraulics_well_id_well_id_fk": {
+          "name": "hydraulics_well_id_well_id_fk",
+          "tableFrom": "hydraulics",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "hydraulics_rop_ft_hr_nonnegative": {
+          "name": "hydraulics_rop_ft_hr_nonnegative",
+          "value": "\"hydraulics\".\"rop_ft_hr\" >= 0 AND \"hydraulics\".\"rop_ft_hr\" <> 'NaN'::numeric"
+        },
+        "hydraulics_motor_loss_psi_nonnegative": {
+          "name": "hydraulics_motor_loss_psi_nonnegative",
+          "value": "\"hydraulics\".\"motor_loss_psi\" >= 0 AND \"hydraulics\".\"motor_loss_psi\" <> 'NaN'::numeric"
+        },
+        "hydraulics_downhole_tools_loss_psi_nonnegative": {
+          "name": "hydraulics_downhole_tools_loss_psi_nonnegative",
+          "value": "\"hydraulics\".\"downhole_tools_loss_psi\" >= 0 AND \"hydraulics\".\"downhole_tools_loss_psi\" <> 'NaN'::numeric"
+        },
+        "hydraulics_surface_equipment_loss_psi_nonnegative": {
+          "name": "hydraulics_surface_equipment_loss_psi_nonnegative",
+          "value": "\"hydraulics\".\"surface_equipment_loss_psi\" >= 0 AND \"hydraulics\".\"surface_equipment_loss_psi\" <> 'NaN'::numeric"
+        },
+        "hydraulics_cutting_diameter_in_positive": {
+          "name": "hydraulics_cutting_diameter_in_positive",
+          "value": "\"hydraulics\".\"cutting_diameter_in\" > 0 AND \"hydraulics\".\"cutting_diameter_in\" <> 'NaN'::numeric"
+        },
+        "hydraulics_cutting_thickness_in_positive": {
+          "name": "hydraulics_cutting_thickness_in_positive",
+          "value": "\"hydraulics\".\"cutting_thickness_in\" > 0 AND \"hydraulics\".\"cutting_thickness_in\" <> 'NaN'::numeric"
+        },
+        "hydraulics_cutting_specific_gravity_positive": {
+          "name": "hydraulics_cutting_specific_gravity_positive",
+          "value": "\"hydraulics\".\"cutting_specific_gravity\" > 0 AND \"hydraulics\".\"cutting_specific_gravity\" <> 'NaN'::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inventory": {
+      "name": "inventory",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "initial": {
+          "name": "initial",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "used": {
+          "name": "used",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "received": {
+          "name": "received",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "returned": {
+          "name": "returned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "inventory_well_product_unique": {
+          "name": "inventory_well_product_unique",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"inventory\".\"snapshot_id\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventory_daily_product_unique": {
+          "name": "inventory_daily_product_unique",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "snapshot_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"inventory\".\"snapshot_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventory_product_idx": {
+          "name": "inventory_product_idx",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inventory_product_id_product_id_fk": {
+          "name": "inventory_product_id_product_id_fk",
+          "tableFrom": "inventory",
+          "tableTo": "product",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "inventory_well_id_well_id_fk": {
+          "name": "inventory_well_id_well_id_fk",
+          "tableFrom": "inventory",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "inventory_snapshot_id_well_id_snapshot_id_well_id_fk": {
+          "name": "inventory_snapshot_id_well_id_snapshot_id_well_id_fk",
+          "tableFrom": "inventory",
+          "tableTo": "snapshot",
+          "columnsFrom": [
+            "snapshot_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inventory_snapshot_requires_well": {
+          "name": "inventory_snapshot_requires_well",
+          "value": "\"inventory\".\"snapshot_id\" IS NULL OR \"inventory\".\"well_id\" IS NOT NULL"
+        },
+        "inventory_initial_nonnegative": {
+          "name": "inventory_initial_nonnegative",
+          "value": "\"inventory\".\"initial\" >= 0"
+        },
+        "inventory_used_nonnegative": {
+          "name": "inventory_used_nonnegative",
+          "value": "\"inventory\".\"used\" >= 0"
+        },
+        "inventory_received_nonnegative": {
+          "name": "inventory_received_nonnegative",
+          "value": "\"inventory\".\"received\" >= 0"
+        },
+        "inventory_returned_nonnegative": {
+          "name": "inventory_returned_nonnegative",
+          "value": "\"inventory\".\"returned\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.mud": {
+      "name": "mud",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mud_type": {
+          "name": "mud_type",
+          "type": "mud_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mud_well_id_well_id_fk": {
+          "name": "mud_well_id_well_id_fk",
+          "tableFrom": "mud",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "mud_id_well_id_unique": {
+          "name": "mud_id_well_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "well_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "mud_sort_order_positive": {
+          "name": "mud_sort_order_positive",
+          "value": "\"mud\".\"sort_order\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.mud_property": {
+      "name": "mud_property",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selected_for_hydraulics": {
+          "name": "selected_for_hydraulics",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "depth": {
+          "name": "depth",
+          "type": "numeric(7, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flowline_temp": {
+          "name": "flowline_temp",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mud_weight": {
+          "name": "mud_weight",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "funnel_vis": {
+          "name": "funnel_vis",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rpm_600": {
+          "name": "rpm_600",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rpm_300": {
+          "name": "rpm_300",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rpm_100": {
+          "name": "rpm_100",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rpm_6": {
+          "name": "rpm_6",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rpm_3": {
+          "name": "rpm_3",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gel_10_sec": {
+          "name": "gel_10_sec",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gel_10_min": {
+          "name": "gel_10_min",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hthp_fl": {
+          "name": "hthp_fl",
+          "type": "numeric(7, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chlorides": {
+          "name": "chlorides",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_hardness": {
+          "name": "total_hardness",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "electrical_stability": {
+          "name": "electrical_stability",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pom": {
+          "name": "pom",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mud_id": {
+          "name": "mud_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "mud_property_current_hydraulics_unique": {
+          "name": "mud_property_current_hydraulics_unique",
+          "columns": [
+            {
+              "expression": "well_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"mud_property\".\"snapshot_id\" IS NULL AND \"mud_property\".\"selected_for_hydraulics\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "mud_property_well_id_well_id_fk": {
+          "name": "mud_property_well_id_well_id_fk",
+          "tableFrom": "mud_property",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mud_property_mud_id_well_id_mud_id_well_id_fk": {
+          "name": "mud_property_mud_id_well_id_mud_id_well_id_fk",
+          "tableFrom": "mud_property",
+          "tableTo": "mud",
+          "columnsFrom": [
+            "mud_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mud_property_snapshot_id_well_id_snapshot_id_well_id_fk": {
+          "name": "mud_property_snapshot_id_well_id_snapshot_id_well_id_fk",
+          "tableFrom": "mud_property",
+          "tableTo": "snapshot",
+          "columnsFrom": [
+            "snapshot_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "mud_property_sort_order_positive": {
+          "name": "mud_property_sort_order_positive",
+          "value": "\"mud_property\".\"sort_order\" > 0"
+        },
+        "mud_property_depth_nonnegative": {
+          "name": "mud_property_depth_nonnegative",
+          "value": "\"mud_property\".\"depth\" >= 0"
+        },
+        "mud_property_mud_weight_nonnegative": {
+          "name": "mud_property_mud_weight_nonnegative",
+          "value": "\"mud_property\".\"mud_weight\" >= 0"
+        },
+        "mud_property_funnel_vis_nonnegative": {
+          "name": "mud_property_funnel_vis_nonnegative",
+          "value": "\"mud_property\".\"funnel_vis\" >= 0"
+        },
+        "mud_property_rpm_600_nonnegative": {
+          "name": "mud_property_rpm_600_nonnegative",
+          "value": "\"mud_property\".\"rpm_600\" >= 0"
+        },
+        "mud_property_rpm_300_nonnegative": {
+          "name": "mud_property_rpm_300_nonnegative",
+          "value": "\"mud_property\".\"rpm_300\" >= 0"
+        },
+        "mud_property_rpm_100_nonnegative": {
+          "name": "mud_property_rpm_100_nonnegative",
+          "value": "\"mud_property\".\"rpm_100\" >= 0"
+        },
+        "mud_property_rpm_6_nonnegative": {
+          "name": "mud_property_rpm_6_nonnegative",
+          "value": "\"mud_property\".\"rpm_6\" >= 0"
+        },
+        "mud_property_rpm_3_nonnegative": {
+          "name": "mud_property_rpm_3_nonnegative",
+          "value": "\"mud_property\".\"rpm_3\" >= 0"
+        },
+        "mud_property_gel_10_sec_nonnegative": {
+          "name": "mud_property_gel_10_sec_nonnegative",
+          "value": "\"mud_property\".\"gel_10_sec\" >= 0"
+        },
+        "mud_property_gel_10_min_nonnegative": {
+          "name": "mud_property_gel_10_min_nonnegative",
+          "value": "\"mud_property\".\"gel_10_min\" >= 0"
+        },
+        "mud_property_hthp_fl_nonnegative": {
+          "name": "mud_property_hthp_fl_nonnegative",
+          "value": "\"mud_property\".\"hthp_fl\" >= 0"
+        },
+        "mud_property_chlorides_nonnegative": {
+          "name": "mud_property_chlorides_nonnegative",
+          "value": "\"mud_property\".\"chlorides\" >= 0"
+        },
+        "mud_property_total_hardness_nonnegative": {
+          "name": "mud_property_total_hardness_nonnegative",
+          "value": "\"mud_property\".\"total_hardness\" >= 0"
+        },
+        "mud_property_electrical_stability_nonnegative": {
+          "name": "mud_property_electrical_stability_nonnegative",
+          "value": "\"mud_property\".\"electrical_stability\" >= 0"
+        },
+        "mud_property_pom_nonnegative": {
+          "name": "mud_property_pom_nonnegative",
+          "value": "\"mud_property\".\"pom\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.nozzle": {
+      "name": "nozzle",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bit_id": {
+          "name": "bit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nozzle_bit_id_bit_id_fk": {
+          "name": "nozzle_bit_id_bit_id_fk",
+          "tableFrom": "nozzle",
+          "tableTo": "bit",
+          "columnsFrom": [
+            "bit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "nozzle_bit_id_sort_order_unique": {
+          "name": "nozzle_bit_id_sort_order_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "bit_id",
+            "sort_order"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "nozzle_sort_order_positive": {
+          "name": "nozzle_sort_order_positive",
+          "value": "\"nozzle\".\"sort_order\" > 0"
+        },
+        "nozzle_count_positive": {
+          "name": "nozzle_count_positive",
+          "value": "\"nozzle\".\"count\" > 0"
+        },
+        "nozzle_size_positive": {
+          "name": "nozzle_size_positive",
+          "value": "\"nozzle\".\"size\" > 0 AND \"nozzle\".\"size\" <> 'NaN'::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.organization": {
+      "name": "organization",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "organization_name_unique": {
+          "name": "organization_name_unique",
+          "columns": [
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "organization_name_valid": {
+          "name": "organization_name_valid",
+          "value": "\"organization\".\"name\" <> '' AND \"organization\".\"name\" !~ '^[[:space:]]|[[:space:]]$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pit": {
+      "name": "pit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'untitled'"
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pit_well_id_well_id_fk": {
+          "name": "pit_well_id_well_id_fk",
+          "tableFrom": "pit",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pit_id_well_id_unique": {
+          "name": "pit_id_well_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "well_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "pit_capacity_nonnegative": {
+          "name": "pit_capacity_nonnegative",
+          "value": "\"pit\".\"capacity\" >= 0"
+        },
+        "pit_sort_order_positive": {
+          "name": "pit_sort_order_positive",
+          "value": "\"pit\".\"sort_order\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pit_reading": {
+      "name": "pit_reading",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "volume": {
+          "name": "volume",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mud_weight": {
+          "name": "mud_weight",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "pit_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_onloop": {
+          "name": "is_onloop",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pit_id": {
+          "name": "pit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mud_id": {
+          "name": "mud_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pit_reading_current_unique": {
+          "name": "pit_reading_current_unique",
+          "columns": [
+            {
+              "expression": "pit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pit_reading\".\"snapshot_id\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pit_reading_well_id_well_id_fk": {
+          "name": "pit_reading_well_id_well_id_fk",
+          "tableFrom": "pit_reading",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pit_reading_pit_id_well_id_pit_id_well_id_fk": {
+          "name": "pit_reading_pit_id_well_id_pit_id_well_id_fk",
+          "tableFrom": "pit_reading",
+          "tableTo": "pit",
+          "columnsFrom": [
+            "pit_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pit_reading_mud_id_well_id_mud_id_well_id_fk": {
+          "name": "pit_reading_mud_id_well_id_mud_id_well_id_fk",
+          "tableFrom": "pit_reading",
+          "tableTo": "mud",
+          "columnsFrom": [
+            "mud_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pit_reading_snapshot_id_well_id_snapshot_id_well_id_fk": {
+          "name": "pit_reading_snapshot_id_well_id_snapshot_id_well_id_fk",
+          "tableFrom": "pit_reading",
+          "tableTo": "snapshot",
+          "columnsFrom": [
+            "snapshot_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pit_reading_route": {
+          "name": "pit_reading_route",
+          "value": "\"pit_reading\".\"status\" = 'active' OR \"pit_reading\".\"is_onloop\" IS FALSE"
+        },
+        "pit_reading_mud": {
+          "name": "pit_reading_mud",
+          "value": "CASE WHEN \"pit_reading\".\"status\" = 'not mud' THEN \"pit_reading\".\"mud_id\" IS NULL ELSE coalesce(\"pit_reading\".\"volume\",0) = 0 OR \"pit_reading\".\"mud_id\" IS NOT NULL END"
+        },
+        "pit_reading_volume_nonnegative": {
+          "name": "pit_reading_volume_nonnegative",
+          "value": "\"pit_reading\".\"volume\" >= 0"
+        },
+        "pit_reading_mud_weight_nonnegative": {
+          "name": "pit_reading_mud_weight_nonnegative",
+          "value": "\"pit_reading\".\"mud_weight\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.metadata_product": {
+      "name": "metadata_product",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin": {
+          "name": "origin",
+          "type": "product_origin",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price": {
+          "name": "price",
+          "type": "numeric(14, 5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "metadata_product_product_idx": {
+          "name": "metadata_product_product_idx",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "metadata_product_product_id_product_id_fk": {
+          "name": "metadata_product_product_id_product_id_fk",
+          "tableFrom": "metadata_product",
+          "tableTo": "product",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "metadata_product_price_nonnegative": {
+          "name": "metadata_product_price_nonnegative",
+          "value": "\"metadata_product\".\"price\" >= 0 AND \"metadata_product\".\"price\" <> 'NaN'::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.product": {
+      "name": "product",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit": {
+          "name": "unit",
+          "type": "product_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "length_m": {
+          "name": "length_m",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "width_m": {
+          "name": "width_m",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "specific_gravity": {
+          "name": "specific_gravity",
+          "type": "numeric(6, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_unique": {
+          "name": "product_unique",
+          "columns": [
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "unit",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "size",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"specific_gravity\", 0)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"length_m\", 0)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"width_m\", 0)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "product_name_valid": {
+          "name": "product_name_valid",
+          "value": "\"product\".\"name\" <> '' AND \"product\".\"name\" !~ '^[[:space:]]|[[:space:]]$'"
+        },
+        "product_size_positive": {
+          "name": "product_size_positive",
+          "value": "\"product\".\"size\" > 0 AND \"product\".\"size\" <> 'NaN'::numeric"
+        },
+        "product_sg_positive": {
+          "name": "product_sg_positive",
+          "value": "\"product\".\"specific_gravity\" > 0 AND \"product\".\"specific_gravity\" <> 'NaN'::numeric"
+        },
+        "product_equipment_measures": {
+          "name": "product_equipment_measures",
+          "value": "\"product\".\"unit\" <> 'equipment' OR (\"product\".\"size\" = trunc(\"product\".\"size\") AND \"product\".\"specific_gravity\" IS NULL)"
+        },
+        "product_dimensions": {
+          "name": "product_dimensions",
+          "value": "CASE WHEN \"product\".\"unit\"::text = 'm2' THEN\n        \"product\".\"size\" = 1 AND \"product\".\"specific_gravity\" IS NULL AND\n        coalesce(\"product\".\"length_m\", 0) > 0 AND \"product\".\"length_m\" <> 'NaN'::numeric AND\n        coalesce(\"product\".\"width_m\", 0) > 0 AND \"product\".\"width_m\" <> 'NaN'::numeric\n        ELSE \"product\".\"length_m\" IS NULL AND \"product\".\"width_m\" IS NULL END"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.project": {
+      "name": "project",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "project_name_valid": {
+          "name": "project_name_valid",
+          "value": "\"project\".\"name\" <> '' AND \"project\".\"name\" !~ '^[[:space:]]|[[:space:]]$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pump": {
+      "name": "pump",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "routed": {
+          "name": "routed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model": {
+          "name": "model",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stroke_length": {
+          "name": "stroke_length",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pump_well_id_well_id_fk": {
+          "name": "pump_well_id_well_id_fk",
+          "tableFrom": "pump",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pump_id_well_id_unique": {
+          "name": "pump_id_well_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "well_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "pump_sort_order_positive": {
+          "name": "pump_sort_order_positive",
+          "value": "\"pump\".\"sort_order\" > 0"
+        },
+        "pump_stroke_length_positive": {
+          "name": "pump_stroke_length_positive",
+          "value": "\"pump\".\"stroke_length\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pump_reading": {
+      "name": "pump_reading",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "efficiency_percent": {
+          "name": "efficiency_percent",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "liner_diameter": {
+          "name": "liner_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spm": {
+          "name": "spm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pump_id": {
+          "name": "pump_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pump_reading_current_unique": {
+          "name": "pump_reading_current_unique",
+          "columns": [
+            {
+              "expression": "pump_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pump_reading\".\"snapshot_id\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pump_reading_well_id_well_id_fk": {
+          "name": "pump_reading_well_id_well_id_fk",
+          "tableFrom": "pump_reading",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pump_reading_pump_id_well_id_pump_id_well_id_fk": {
+          "name": "pump_reading_pump_id_well_id_pump_id_well_id_fk",
+          "tableFrom": "pump_reading",
+          "tableTo": "pump",
+          "columnsFrom": [
+            "pump_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pump_reading_snapshot_id_well_id_snapshot_id_well_id_fk": {
+          "name": "pump_reading_snapshot_id_well_id_snapshot_id_well_id_fk",
+          "tableFrom": "pump_reading",
+          "tableTo": "snapshot",
+          "columnsFrom": [
+            "snapshot_id",
+            "well_id"
+          ],
+          "columnsTo": [
+            "id",
+            "well_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pump_reading_efficiency_percent_range": {
+          "name": "pump_reading_efficiency_percent_range",
+          "value": "\"pump_reading\".\"efficiency_percent\" > 0 AND \"pump_reading\".\"efficiency_percent\" <= 100"
+        },
+        "pump_reading_liner_diameter_positive": {
+          "name": "pump_reading_liner_diameter_positive",
+          "value": "\"pump_reading\".\"liner_diameter\" > 0"
+        },
+        "pump_reading_spm_nonnegative": {
+          "name": "pump_reading_spm_nonnegative",
+          "value": "\"pump_reading\".\"spm\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.snapshot": {
+      "name": "snapshot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "report_no": {
+          "name": "report_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document": {
+          "name": "document",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "snapshot_well_id_well_id_fk": {
+          "name": "snapshot_well_id_well_id_fk",
+          "tableFrom": "snapshot",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "snapshot_id_well_id_unique": {
+          "name": "snapshot_id_well_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "well_id"
+          ]
+        },
+        "snapshot_well_id_date_unique": {
+          "name": "snapshot_well_id_date_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "well_id",
+            "date"
+          ]
+        },
+        "snapshot_well_id_report_no_unique": {
+          "name": "snapshot_well_id_report_no_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "well_id",
+            "report_no"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user": {
+      "name": "user",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "user_username_unique": {
+          "name": "user_username_unique",
+          "columns": [
+            {
+              "expression": "lower(\"username\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_name_valid": {
+          "name": "user_name_valid",
+          "value": "\"user\".\"name\" <> '' AND \"user\".\"name\" !~ '^[[:space:]]|[[:space:]]$'"
+        },
+        "user_username_valid": {
+          "name": "user_username_valid",
+          "value": "\"user\".\"username\" <> '' AND \"user\".\"username\" !~ '^[[:space:]]|[[:space:]]$'"
+        },
+        "user_password_hash_valid": {
+          "name": "user_password_hash_valid",
+          "value": "\"user\".\"password_hash\" <> '' AND \"user\".\"password_hash\" !~ '^[[:space:]]|[[:space:]]$'"
+        },
+        "user_role_valid": {
+          "name": "user_role_valid",
+          "value": "\"user\".\"role\" <> '' AND \"user\".\"role\" !~ '^[[:space:]]|[[:space:]]$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.well": {
+      "name": "well",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.planned_wellbore": {
+      "name": "planned_wellbore",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "section_size": {
+          "name": "section_size",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "casing_size": {
+          "name": "casing_size",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "section_td": {
+          "name": "section_td",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wellbore": {
+      "name": "wellbore",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "section_type": {
+          "name": "section_type",
+          "type": "section_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "top_md": {
+          "name": "top_md",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bottom_md": {
+          "name": "bottom_md",
+          "type": "numeric(10, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inner_diameter": {
+          "name": "inner_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outer_diameter": {
+          "name": "outer_diameter",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linear_weight": {
+          "name": "linear_weight",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grade": {
+          "name": "grade",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "planned_wellbore_id": {
+          "name": "planned_wellbore_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "well_id": {
+          "name": "well_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wellbore_planned_wellbore_id_planned_wellbore_id_fk": {
+          "name": "wellbore_planned_wellbore_id_planned_wellbore_id_fk",
+          "tableFrom": "wellbore",
+          "tableTo": "planned_wellbore",
+          "columnsFrom": [
+            "planned_wellbore_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "wellbore_well_id_well_id_fk": {
+          "name": "wellbore_well_id_well_id_fk",
+          "tableFrom": "wellbore",
+          "tableTo": "well",
+          "columnsFrom": [
+            "well_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wellbore_sort_order_positive": {
+          "name": "wellbore_sort_order_positive",
+          "value": "\"wellbore\".\"sort_order\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.assembly_mode": {
+      "name": "assembly_mode",
+      "schema": "public",
+      "values": [
+        "simple",
+        "detailed"
+      ]
+    },
+    "public.tool": {
+      "name": "tool",
+      "schema": "public",
+      "values": [
+        "drill_pipe",
+        "heavy_weight_drill_pipe",
+        "drill_collar",
+        "drill_bit",
+        "mud_motor",
+        "stabilizer",
+        "mwd",
+        "lwd",
+        "drilling_jar",
+        "reamer",
+        "crossover_sub",
+        "float_sub",
+        "bit_sub",
+        "other"
+      ]
+    },
+    "public.mud_type": {
+      "name": "mud_type",
+      "schema": "public",
+      "values": [
+        "Drill Water",
+        "Bentonite Mud",
+        "Salt Mud",
+        "Salt Saturate Mud",
+        "KCl/Salt Mud",
+        "Inhibited Mud",
+        "HPHT Mud",
+        "Low Weight Mud",
+        "NaCl Brine",
+        "CaBr2 Brine",
+        "CaCl2 Brine",
+        "CaCl2 / NaCl",
+        "Oil Base Mud",
+        "PHG PILL",
+        "HI VIS PILL",
+        "LCM PILL",
+        "Low Vis Pill",
+        "KILL MUD",
+        "SLUG PILL",
+        "High pH PILL",
+        "PIPE LAX PILL",
+        "KCl PILL",
+        "Inhibition PILL",
+        "Detergent PILL",
+        "Solution",
+        "CMT Solution",
+        "LPM PILL",
+        "Contingency PILL",
+        "Invert Emulsion Mud"
+      ]
+    },
+    "public.pit_status": {
+      "name": "pit_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "reserved",
+        "not mud"
+      ]
+    },
+    "public.product_origin": {
+      "name": "product_origin",
+      "schema": "public",
+      "values": [
+        "origin",
+        "foreign"
+      ]
+    },
+    "public.product_unit": {
+      "name": "product_unit",
+      "schema": "public",
+      "values": [
+        "kg",
+        "lb",
+        "mt",
+        "gal",
+        "l",
+        "m3",
+        "bbl",
+        "bulk",
+        "drum",
+        "can",
+        "sxs",
+        "bb",
+        "equipment",
+        "m2"
+      ]
+    },
+    "public.section_type": {
+      "name": "section_type",
+      "schema": "public",
+      "values": [
+        "conductor",
+        "surface_casing",
+        "intermediate_casing",
+        "production_casing",
+        "intermediate_liner",
+        "production_liner",
+        "open_hole"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

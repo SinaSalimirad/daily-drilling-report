@@ -15,6 +15,7 @@ export const ribbonTabs: RibbonTab[] = [
         large: ["mud-properties"],
         compact: ["pits"],
       },
+      { label: "Inventory", large: ["inventory"], compact: ["products"] },
       {
         label: "Calculations",
         large: ["hydraulics", "circulation"],
@@ -53,6 +54,13 @@ export const ribbonTabs: RibbonTab[] = [
         large: ["pits"],
       },
       { label: "Hydraulics", large: ["hydraulics", "circulation"] },
+    ],
+  },
+  {
+    name: "Inventory",
+    groups: [
+      { label: "Materials", large: ["inventory", "products"] },
+      { label: "Well records", large: ["reports", "wells"] },
     ],
   },
   {

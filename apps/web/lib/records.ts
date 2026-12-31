@@ -19,7 +19,7 @@ export function scopeKey(scope: Scope) {
 }
 
 export class RecordConflict extends Error {}
-function unwrap<T>({
+export function unwrap<T>({
   data,
   error,
   status,

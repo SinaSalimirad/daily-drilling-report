@@ -19,6 +19,7 @@ export * from "./modules/report.calc";
 export * from "./modules/reynolds.calc";
 export * from "./modules/rheology.calc";
 export * from "./modules/slip-velocity.calc";
+export * from "./modules/stock.calc";
 export * from "./modules/units";
 export * from "./modules/viscosity.calc";
 export * from "./modules/wellbore.calc";

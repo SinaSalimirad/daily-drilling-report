@@ -76,6 +76,7 @@ export function buildDocument(source: CurrentWell) {
       return {
         ...row,
         id: copyId(row.id),
+        source_id: row.id,
         planned,
         planned_wellbore_id: planned?.id ?? null,
       };
@@ -107,6 +108,7 @@ export function buildDocument(source: CurrentWell) {
     })),
     inventory: source.stock.map(({ item, product }) => ({
       id: copyId(item.id),
+      product_id: product.id,
       initial: item.initial,
       received: item.received,
       returned: item.returned,

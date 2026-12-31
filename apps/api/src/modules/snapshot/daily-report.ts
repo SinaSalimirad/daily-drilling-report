@@ -4,6 +4,7 @@ import {
   type SnapshotDocument,
 } from "@daily-drilling-report/validations";
 import { calculateWellReport } from "../hydraulics/report";
+import { type History, inventoryRows } from "../inventory/report";
 
 type Header = { id: string; date: string; report_no: number };
 
@@ -11,8 +12,18 @@ function depth(value?: string) {
   return value ? units.ftToM(Number(value)) : null;
 }
 
-// A report uses one saved document for both the entered values and their results.
-export function buildDailyReport(header: Header, doc: SnapshotDocument) {
+// Earlier reports supply inventory totals. Daily values come from this snapshot.
+export function buildDailyReport(
+  header: Header,
+  doc: SnapshotDocument,
+  history: History = [],
+) {
+  const { rows: inventory, costs } = inventoryRows(
+    doc.inventory,
+    doc.wellbores,
+    header.date,
+    history,
+  );
   const { pumps, pits, hydraulics, sample } = calculateWellReport(
     doc,
     header.id,
@@ -167,14 +178,19 @@ export function buildDailyReport(header: Header, doc: SnapshotDocument) {
         mud: p.mudId ? muds.get(p.mudId) : null,
       };
     }),
-    products: doc.inventory
+    inventory,
+    costs,
+    products: inventory
       .filter((row) => row.used > 0)
       .map((row) => ({
         name: row.product.name,
         size: row.product.size,
         unit: row.product.unit,
         used: row.used,
-        final: row.initial + row.received - row.used - row.returned,
+        length_m: row.product.length_m,
+        width_m: row.product.width_m,
+        final: row.final_stock,
+        cost: row.daily_cost,
       })),
     rheology,
     bit: hasFlowData ? bit : null,

@@ -1,5 +1,6 @@
 import { units } from "@daily-drilling-report/calc";
 import type { DailyReport } from "@/hooks/use-export-report";
+import { packageText } from "@/lib/products";
 import { type Form, number, pair } from "./form";
 
 const bold = { bold: true };
@@ -27,7 +28,7 @@ function productsAndRemarks(
     const row = start + 2 + i;
     text(product.name, 515, 642, row, left);
     cells(
-      [`${product.size} ${product.unit}`, product.used, product.final],
+      [packageText(product), product.used, product.final, product.cost],
       columns.slice(1),
       row,
     );
@@ -245,6 +246,12 @@ export function drawLowerSections(
     ["(€)", "Stock. Value", "Daily Cost", "Monthly Cost", "Cum. Cost"],
     costs,
     82,
+    bold,
+  );
+  form.cells(
+    ["", "", data.costs.daily, data.costs.monthly, data.costs.cumulative],
+    costs,
+    83.35,
     bold,
   );
 }

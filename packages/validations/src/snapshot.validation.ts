@@ -25,8 +25,9 @@ export type CreateSnapshot = z.infer<typeof createSnapshotSchema>;
 
 const identity = { id: z.uuid() };
 const count = z.int32().nonnegative();
-const inventoryItem = z.strictObject({
+export const inventoryItem = z.strictObject({
   ...identity,
+  product_id: z.uuid().optional(),
   initial: count,
   used: count,
   received: count,
@@ -36,6 +37,8 @@ const inventoryItem = z.strictObject({
     name: z.string(),
     unit: z.enum(PRODUCT_UNITS),
     size: z.number().positive(),
+    length_m: z.number().positive().nullish(),
+    width_m: z.number().positive().nullish(),
     specific_gravity: z.number().positive().nullable(),
     metadata: z.array(
       z.strictObject({

@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db, type Transaction } from "../client";
-import { inventory, metadataProduct, product, snapshot, well } from "../schema";
+import { snapshot, well } from "../schema";
 import { assemblyRepository } from "./assembly.repository";
 import { bitRepository } from "./bit.repository";
 import { hydraulicsRepository } from "./hydraulics.repository";
+import { inventoryRepository } from "./inventory.repository";
 import { mudRepository } from "./mud.repository";
 import { pitRepository } from "./pit.repository";
 import { pumpRepository } from "./pump.repository";
@@ -40,21 +41,7 @@ async function currentHydraulics(tx: Transaction, well_id: string) {
 async function current(tx: Transaction, well_id: string) {
   const source = await currentHydraulics(tx, well_id);
   if (!source) return;
-  const stock = await tx
-    .select({ item: inventory, product })
-    .from(inventory)
-    .innerJoin(product, eq(product.id, inventory.product_id))
-    .where(and(eq(inventory.well_id, well_id), isNull(inventory.snapshot_id)));
-  const metadata = await tx
-    .select()
-    .from(metadataProduct)
-    .where(
-      inArray(
-        metadataProduct.product_id,
-        stock.map((r) => r.product.id),
-      ),
-    );
-  return { ...source, stock, metadata };
+  return { ...source, ...(await inventoryRepository.current(tx, well_id)) };
 }
 export type CurrentWell = NonNullable<Awaited<ReturnType<typeof current>>>;
 type Header = Pick<
@@ -76,7 +63,10 @@ export const snapshotRepository = {
       .where(eq(snapshot.well_id, wellId))
       .orderBy(desc(snapshot.date));
   },
-  async find(id: string, wellId: string) {
+  async find(
+    id: string,
+    wellId: string,
+  ): Promise<typeof snapshot.$inferSelect | undefined> {
     const [row] = await db.select().from(snapshot).where(match(id, wellId));
     return row;
   },

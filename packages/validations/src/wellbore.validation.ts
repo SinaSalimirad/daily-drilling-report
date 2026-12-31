@@ -69,6 +69,8 @@ const recordFields = {
 
 export const wellboreResponseSchema = wellboreFields.required().extend({
   ...recordFields,
+  // A report-local copy can still identify the same section across days.
+  source_id: z.uuid().optional(),
   planned: createPlannedWellboreSchema
     .required()
     .extend(recordFields)
